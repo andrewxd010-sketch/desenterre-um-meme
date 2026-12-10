@@ -1,0 +1,80 @@
+# Monta o place a partir de src/ e publica no Roblox pela Open Cloud.
+# - Todo push na main: confere a sintaxe, monta e PUBLICA (vai pro ar).
+# - Também dá para rodar na mão: Actions > "Montar e publicar" > Run workflow (Published ou Saved).
+name: Montar e publicar
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "tools/**", ".github/workflows/**"]
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: "Published = vai pro ar. Saved = só salva uma versão (abre no Studio)."
+        type: choice
+        options: [Published, Saved]
+        default: Published
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+env:
+  LUNE_VERSION: "0.11.2"
+  UNIVERSE_ID: "COLOQUE_O_UNIVERSE_ID"
+  PLACE_ID: "COLOQUE_O_PLACE_ID"
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir sintaxe Luau
+        run: |
+          curl -fsSL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          unzip -q luau.zip -d "$HOME/luau"
+          chmod +x "$HOME/luau/"*
+          erro=0
+          while IFS= read -r f; do
+            if ! "$HOME/luau/luau-compile" "$f" > /dev/null; then echo "::error file=$f::erro de sintaxe"; erro=1; fi
+          done < <(find src tools \( -name "*.lua" -o -name "*.luau" \))
+          exit $erro
+
+      - name: Instalar Lune
+        run: |
+          curl -fsSL -o lune.zip "https://github.com/lune-org/lune/releases/download/v${LUNE_VERSION}/lune-${LUNE_VERSION}-linux-x86_64.zip"
+          unzip -q lune.zip -d "$HOME/lune"
+          chmod +x "$HOME/lune/lune"
+          echo "$HOME/lune" >> "$GITHUB_PATH"
+
+      - name: Montar o place
+        run: |
+          mkdir -p build
+          lune run tools/build.luau build/DesenterreUmMeme.rbxl
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DesenterreUmMeme-rbxl
+          path: build/DesenterreUmMeme.rbxl
+          retention-days: 14
+
+      - name: Publicar no Roblox
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          TIPO: ${{ inputs.tipo || 'Published' }}
+        run: |
+          if [ -z "$ROBLOX_API_KEY" ]; then echo "::error::Falta o secret ROBLOX_API_KEY"; exit 1; fi
+          case "$PLACE_ID$UNIVERSE_ID" in *COLOQUE*) echo "::error::Falta preencher UNIVERSE_ID/PLACE_ID no workflow"; exit 1;; esac
+          for espera in 0 30 60 120 180; do
+            sleep $espera
+            status=$(curl -sS -o resposta.json -w '%{http_code}' -X POST \
+              "https://apis.roblox.com/universes/v1/${UNIVERSE_ID}/places/${PLACE_ID}/versions?versionType=${TIPO}" \
+              -H "x-api-key: ${ROBLOX_API_KEY}" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @build/DesenterreUmMeme.rbxl)
+            cat resposta.json; echo
+            case "$status" in 409|429|5??) echo "HTTP $status, tentando de novo...";; *) break;; esac
+          done
+          if [ "$status" != "200" ]; then echo "::error::Roblox respondeu HTTP $status"; exit 1; fi
+          echo "### Publicado ($TIPO): versão $(jq -r .versionNumber resposta.json)" >> "$GITHUB_STEP_SUMMARY"
