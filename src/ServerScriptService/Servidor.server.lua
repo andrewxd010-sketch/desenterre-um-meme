@@ -25,6 +25,7 @@ end
 local evEstado = remote("RemoteEvent", "Estado")
 local evAviso = remote("RemoteEvent", "Aviso")
 local evAbrirLoja = remote("RemoteEvent", "AbrirLoja")
+local evVoo = remote("RemoteEvent", "Voo")
 local rfCavar = remote("RemoteFunction", "Cavar")
 local rfComprarPa = remote("RemoteFunction", "ComprarPa")
 local rfVender = remote("RemoteFunction", "Vender")
@@ -546,45 +547,55 @@ end
 arremessarPa = function(player, origem: Vector3, monte: BasePart)
 	local d = dados[player]
 	local pa = Config.Pas[(d and d.pa) or 1] or Config.Pas[1]
+	-- a pá vira uma lança: cabo comprido no eixo Z, lâmina na ponta da frente (-Z)
 	local modelo = Instance.new("Model")
 	modelo.Name = "PaVoando"
-	local cabo = Mapa.part({ Parent = modelo, Name = "Cabo", Size = Vector3.new(0.35, 4, 0.35), Color = Color3.fromRGB(140, 95, 55), CanCollide = false, CanQuery = false })
-	local lamina = Mapa.part({ Parent = modelo, Name = "Lamina", Size = Vector3.new(1.6, 1.8, 0.25), Color = pa.cor, Material = Enum.Material.Metal, CanCollide = false, CanQuery = false })
+	modelo:SetAttribute("Dono", player.UserId)
+	local cabo = Mapa.part({ Parent = modelo, Name = "Cabo", Size = Vector3.new(0.4, 0.4, 6), Color = Color3.fromRGB(140, 95, 55), CanCollide = false, CanQuery = false })
+	local lamina = Mapa.part({ Parent = modelo, Name = "Lamina", Size = Vector3.new(1.8, 0.25, 2.2), Color = pa.cor, Material = Enum.Material.Metal, CanCollide = false, CanQuery = false })
 	modelo.PrimaryPart = cabo
 	local rastro = Instance.new("Trail")
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, 0.9, 0)
+	a0.Position = Vector3.new(0.9, 0, 0)
 	a0.Parent = lamina
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -0.9, 0)
+	a1.Position = Vector3.new(-0.9, 0, 0)
 	a1.Parent = lamina
 	rastro.Attachment0 = a0
 	rastro.Attachment1 = a1
-	rastro.Lifetime = 0.25
+	rastro.Lifetime = 0.35
 	rastro.Color = ColorSequence.new(Color3.fromRGB(255, 240, 150))
-	rastro.Transparency = NumberSequence.new(0.2, 1)
+	rastro.Transparency = NumberSequence.new(0.1, 1)
+	rastro.LightEmission = 1
 	rastro.Parent = lamina
 	modelo.Parent = workspace
 
-	local inicio = origem + Vector3.new(0, 2, 0)
-	local fim = monte.Position + Vector3.new(0, 2.5, 0)
-	local dist = (fim - inicio).Magnitude
-	local dur = math.clamp(dist / 140, 0.45, 1.3)
-	local alturaArco = math.clamp(dist * 0.25, 6, 40)
+	local inicio = origem + Vector3.new(0, 3, 0)
+	local fim = monte.Position + Vector3.new(0, 3, 0)
+	local dur, altura = Config.VooPa(inicio, fim)
+	evVoo:FireClient(player, inicio, fim, dur, altura, monte)
+	local function posicionar(t)
+		local pos = Config.PosicaoVoo(inicio, fim, altura, t)
+		local prox = Config.PosicaoVoo(inicio, fim, altura, math.min(1, t + 0.02))
+		local dir = prox - pos
+		if dir.Magnitude < 1e-3 then dir = fim - inicio end
+		local cf = CFrame.lookAt(pos, pos + dir.Unit) * CFrame.Angles(0, 0, t * math.pi * 4)
+		cabo.CFrame = cf
+		lamina.CFrame = cf * CFrame.new(0, 0, -4)
+	end
 	local t0 = os.clock()
 	while true do
 		local t = math.min(1, (os.clock() - t0) / dur)
-		local pos = inicio:Lerp(fim, t) + Vector3.new(0, math.sin(t * math.pi) * alturaArco, 0)
-		local giro = CFrame.Angles(t * math.pi * 6, 0, 0)
-		local cf = CFrame.new(pos) * giro
-		cabo.CFrame = cf
-		lamina.CFrame = cf * CFrame.new(0, -2.6, 0)
+		posicionar(t)
 		if t >= 1 then break end
 		RunService.Heartbeat:Wait()
 	end
-	-- a pá crava no monte e a terra voa
-	cabo.CFrame = CFrame.new(monte.Position + Vector3.new(0, 5, 0))
-	lamina.CFrame = cabo.CFrame * CFrame.new(0, -2.6, 0)
+	-- a pá crava no monte (de ponta, inclinada) e a terra voa
+	local vinda = (fim - inicio) * Vector3.new(1, 0, 1)
+	if vinda.Magnitude < 1e-3 then vinda = Vector3.new(0, 0, -1) end
+	local cravada = CFrame.lookAt(monte.Position + Vector3.new(0, 4, 0), monte.Position + Vector3.new(0, 4, 0) + vinda.Unit + Vector3.new(0, -1.6, 0))
+	cabo.CFrame = cravada
+	lamina.CFrame = cravada * CFrame.new(0, 0, -4)
 	local terra = Instance.new("ParticleEmitter")
 	terra.Color = ColorSequence.new(Color3.fromRGB(120, 80, 40))
 	terra.Size = NumberSequence.new(1, 0.3)
@@ -597,8 +608,8 @@ arremessarPa = function(player, origem: Vector3, monte: BasePart)
 	local poeira = Mapa.part({ Parent = modelo, Name = "Poeira", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(monte.Position + Vector3.new(0, 2, 0)), Transparency = 1, CanCollide = false, CanQuery = false })
 	terra.Parent = poeira
 	terra:Emit(35)
-	task.wait(0.35)
-	task.delay(1.2, function() modelo:Destroy() end)
+	task.wait(0.55)
+	task.delay(2.5, function() modelo:Destroy() end)
 end
 
 rfCavar.OnServerInvoke = function(player, monte)

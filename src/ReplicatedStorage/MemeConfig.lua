@@ -137,7 +137,7 @@ Config.TempoCavar = 0.9            -- segundos de animação antes de revelar
 Config.DistanciaCavar = 14         -- (não usado no arremesso)
 
 -- Visual do mapa feito no Blender (subido pelo workflow "Subir modelo"). 0 = só as peças simples.
-Config.MapaModeloId = 72413919573902
+Config.MapaModeloId = 81667357736195
 Config.MapaModeloEscala = 0.28   -- o importador da Roblox lê o FBX em metros (1 stud = 0,28 m)
 Config.MapaModeloGiro = 180      -- e o modelo chega virado 180° em Y
 
@@ -202,6 +202,20 @@ function Config.Formatar(n: number): string
 		s = string.gsub(s, "%.$", "")
 	end
 	return s .. SUFIXOS[i]
+end
+
+-- Voo da pá (igual no servidor e na câmera do cliente): arco de lança
+function Config.VooPa(inicio: Vector3, fim: Vector3)
+	local dist = (fim - inicio).Magnitude
+	local dur = math.clamp(dist / 95, 1.0, 2.4)
+	local altura = math.clamp(dist * 0.12, 4, 22)
+	return dur, altura
+end
+
+function Config.PosicaoVoo(inicio: Vector3, fim: Vector3, altura: number, t: number): Vector3
+	-- acelera um pouco no fim (a lança "mergulha")
+	local u = t * t * (3 - 2 * t) * 0.35 + t * 0.65
+	return inicio:Lerp(fim, u) + Vector3.new(0, math.sin(u * math.pi) * altura, 0)
 end
 
 function Config.RendaDoMeme(item): number

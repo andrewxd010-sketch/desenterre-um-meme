@@ -513,6 +513,85 @@ local lblMira = rotulo({ Text = "", Size = UDim2.new(0, 360, 0, 30), Position = 
 local destaque = novo("Highlight", { FillTransparency = 0.6, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Enabled = false, Parent = workspace })
 local alvoAtual = nil
 
+----------------------------------------------------------------------
+-- Cutscene: a pá voa como lança e a câmera vai atrás até ela cravar no ponto mirado
+----------------------------------------------------------------------
+local camera = workspace.CurrentCamera
+local cutscene = nil -- { conexao, pa }
+
+local function esconderPaDoServidor(m)
+	if m.Name == "PaVoando" and m:GetAttribute("Dono") == player.UserId then
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then p.LocalTransparencyModifier = 1 end
+			if p:IsA("Trail") then p.Enabled = false end
+		end
+	end
+end
+workspace.ChildAdded:Connect(function(c)
+	task.defer(esconderPaDoServidor, c)
+end)
+
+local function pararCutscene()
+	if cutscene then
+		if cutscene.conexao then cutscene.conexao:Disconnect() end
+		if cutscene.pa then cutscene.pa:Destroy() end
+		cutscene = nil
+	end
+	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = 70
+end
+
+local function criarLanca()
+	local pa = Config.Pas[(estado and estado.pa) or 1] or Config.Pas[1]
+	local m = Instance.new("Model")
+	m.Name = "MinhaLanca"
+	local cabo = novo("Part", { Name = "Cabo", Anchored = true, CanCollide = false, CanQuery = false, Size = Vector3.new(0.4, 0.4, 6), Color = Color3.fromRGB(140, 95, 55), Material = Enum.Material.Wood, Parent = m })
+	local lamina = novo("Part", { Name = "Lamina", Anchored = true, CanCollide = false, CanQuery = false, Size = Vector3.new(1.8, 0.25, 2.2), Color = pa.cor, Material = Enum.Material.Metal, Parent = m })
+	local a0 = novo("Attachment", { Position = Vector3.new(0.9, 0, 0), Parent = lamina })
+	local a1 = novo("Attachment", { Position = Vector3.new(-0.9, 0, 0), Parent = lamina })
+	novo("Trail", { Attachment0 = a0, Attachment1 = a1, Lifetime = 0.4, LightEmission = 1, Color = ColorSequence.new(Color3.fromRGB(255, 240, 150)), Transparency = NumberSequence.new(0.1, 1), Parent = lamina })
+	m.Parent = workspace
+	return m, cabo, lamina
+end
+
+Remotes.Voo.OnClientEvent:Connect(function(inicio: Vector3, fim: Vector3, dur: number, altura: number, monte)
+	pararCutscene()
+	local m, cabo, lamina = criarLanca()
+	cutscene = { pa = m }
+	camera.CameraType = Enum.CameraType.Scriptable
+	local alvo = (monte and monte.Parent and monte.Position) or (fim - Vector3.new(0, 3, 0))
+	local t0 = os.clock()
+	local vinda = ((fim - inicio) * Vector3.new(1, 0, 1))
+	vinda = if vinda.Magnitude > 1e-3 then vinda.Unit else Vector3.new(0, 0, -1)
+	local camFinal = CFrame.lookAt(alvo - vinda * 16 + Vector3.new(0, 9, 0), alvo)
+	cutscene.conexao = RunService.RenderStepped:Connect(function()
+		local t = math.min(1, (os.clock() - t0) / dur)
+		local pos = Config.PosicaoVoo(inicio, fim, altura, t)
+		local prox = Config.PosicaoVoo(inicio, fim, altura, math.min(1, t + 0.02))
+		local dir = prox - pos
+		if dir.Magnitude < 1e-3 then dir = vinda end
+		dir = dir.Unit
+		local cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, t * math.pi * 4)
+		if t < 1 then
+			cabo.CFrame = cf
+			lamina.CFrame = cf * CFrame.new(0, 0, -4)
+			-- câmera atrás e um pouco acima da lança, abrindo o FOV no começo
+			local atras = CFrame.lookAt(pos - dir * 10 + Vector3.new(0, 3.5, 0), pos + dir * 8)
+			camera.FieldOfView = 70 + 18 * math.sin(math.min(1, t * 2) * math.pi / 2) - 10 * math.max(0, t - 0.8) / 0.2
+			camera.CFrame = camera.CFrame:Lerp(atras, if t < 0.05 then 1 else 0.35)
+		else
+			-- cravou: lança de ponta no chão, câmera mostra o buraco com um tremidinho
+			local cravada = CFrame.lookAt(alvo + Vector3.new(0, 4, 0), alvo + Vector3.new(0, 4, 0) + vinda + Vector3.new(0, -1.6, 0))
+			cabo.CFrame = cravada
+			lamina.CFrame = cravada * CFrame.new(0, 0, -4)
+			local dt = os.clock() - t0 - dur
+			local tremor = if dt < 0.35 then Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * (0.35 - dt) * 3 else Vector3.zero
+			camera.FieldOfView = 62
+			camera.CFrame = camera.CFrame:Lerp(camFinal, 0.12) + tremor
+		end
+	end)
+end)
+
 local btCavar
 local function cavar(alvoForcado)
 	if cavando or overlay.Visible then return end
@@ -542,6 +621,7 @@ local function cavar(alvoForcado)
 	elseif ok and res and res.erro then
 		aviso(res.erro, Color3.fromRGB(255, 90, 90))
 	end
+	pararCutscene()
 	cavando = false
 end
 
@@ -559,8 +639,8 @@ end)
 
 RunService.RenderStepped:Connect(function()
 	local em = naSacada()
-	btCavar.Visible = em
-	mira.Visible = em
+	btCavar.Visible = em and not cavando
+	mira.Visible = em and not cavando
 	lblMira.Visible = em
 	if not em then
 		destaque.Enabled = false
