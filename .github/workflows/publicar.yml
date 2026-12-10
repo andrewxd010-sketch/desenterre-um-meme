@@ -62,7 +62,7 @@ jobs:
 
       - name: Publicar no Roblox
         env:
-          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY || secrets.ROBLOX_API_KEY_3 }}
           TIPO: ${{ inputs.tipo || 'Published' }}
         run: |
           if [ -z "$ROBLOX_API_KEY" ]; then echo "::error::Falta o secret ROBLOX_API_KEY"; exit 1; fi
