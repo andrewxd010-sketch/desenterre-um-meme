@@ -343,19 +343,11 @@ local covaDoMonte = {} -- [monte] = cova
 local function criarMonte(zona: number)
 	local tema = Config.Temas[zona]
 	local zr = Mapa.ZONA_Z[zona]
-	-- escolhe uma cova livre dessa zona
-	local livres = {}
-	for _, c in Mapa.COVAS do
-		if c.zona == zona and not c.ocupada then table.insert(livres, c) end
-	end
-	if #livres == 0 then return nil end
-	local cova = livres[math.random(1, #livres)]
-	cova.ocupada = true
-	local x, z = cova.pos.X, cova.pos.Z
-	-- quanto mais longe no corredor, mais fundo (e mais raro)
-	local t = (zr.z0 - z) / (zr.z0 - zr.z1)
-	local prof = math.max(1, math.floor(tema.profMin + (tema.profMax - tema.profMin) * math.clamp(t, 0, 1) + 0.5))
-
+	-- o monte anda: tem uma base e balança de um lado para o outro (mais rápido nas zonas longe)
+	local baseX = math.random(-15, 15)
+	local baseZ = math.random(zr.z1 + 10, zr.z0 - 10)
+	local prof = Config.ProfEm(baseZ)
+	local x, z = baseX, baseZ
 	local monte = Mapa.part({
 		Parent = pastaMontes, Name = "Monte",
 		Shape = Enum.PartType.Ball,
@@ -367,6 +359,13 @@ local function criarMonte(zona: number)
 	})
 	monte:SetAttribute("Zona", zona)
 	monte:SetAttribute("Prof", prof)
+	monte:SetAttribute("BaseX", baseX)
+	monte:SetAttribute("BaseZ", baseZ)
+	monte:SetAttribute("AmpX", math.random(8, 14) + zona * 2)
+	monte:SetAttribute("AmpZ", math.random(2, 6))
+	monte:SetAttribute("Vel", (0.35 + 0.15 * zona) * (0.8 + math.random() * 0.4))
+	monte:SetAttribute("Fase", math.random() * math.pi * 2)
+	monte.CFrame = CFrame.new(Config.PosMonte(monte, workspace:GetServerTimeNow()))
 	local brilho = Instance.new("ParticleEmitter")
 	brilho.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	brilho.Color = ColorSequence.new(Color3.fromRGB(255, 240, 150))
@@ -394,7 +393,6 @@ local function criarMonte(zona: number)
 	l.Text = "⛏️ " .. prof .. "m"
 	l.Parent = bb
 	montesPorZona[zona] += 1
-	covaDoMonte[monte] = cova
 	return monte
 end
 
@@ -544,7 +542,7 @@ naSacada = function(pos: Vector3): boolean
 end
 
 -- a pá sai da mão do jogador, gira no ar em arco e cai no monte (todo mundo vê)
-arremessarPa = function(player, origem: Vector3, monte: BasePart)
+arremessarPa = function(player, origem: Vector3, ponto: Vector3)
 	local d = dados[player]
 	local pa = Config.Pas[(d and d.pa) or 1] or Config.Pas[1]
 	-- a pá vira uma lança: cabo comprido no eixo Z, lâmina na ponta da frente (-Z)
@@ -571,9 +569,9 @@ arremessarPa = function(player, origem: Vector3, monte: BasePart)
 	modelo.Parent = workspace
 
 	local inicio = origem + Vector3.new(0, 3, 0)
-	local fim = monte.Position + Vector3.new(0, 3, 0)
+	local fim = ponto + Vector3.new(0, 3, 0)
 	local dur, altura = Config.VooPa(inicio, fim)
-	evVoo:FireClient(player, inicio, fim, dur, altura, monte)
+	evVoo:FireClient(player, inicio, fim, dur, altura)
 	local function posicionar(t)
 		local pos = Config.PosicaoVoo(inicio, fim, altura, t)
 		local prox = Config.PosicaoVoo(inicio, fim, altura, math.min(1, t + 0.02))
@@ -590,10 +588,27 @@ arremessarPa = function(player, origem: Vector3, monte: BasePart)
 		if t >= 1 then break end
 		RunService.Heartbeat:Wait()
 	end
-	-- a pá crava no monte (de ponta, inclinada) e a terra voa
+	-- acertou algum monte? (onde ele está AGORA, que ele anda)
+	local agora = workspace:GetServerTimeNow()
+	local acerto, menor = nil, Config.RaioAcerto
+	for _, m in pastaMontes:GetChildren() do
+		if not m:GetAttribute("Ocupado") then
+			local p = Config.PosMonte(m, agora)
+			local dd = (Vector3.new(p.X, 0, p.Z) - Vector3.new(ponto.X, 0, ponto.Z)).Magnitude
+			if dd <= menor then acerto, menor = m, dd end
+		end
+	end
+	if acerto then
+		acerto:SetAttribute("Ocupado", true)
+		acerto:SetAttribute("ParadoX", Config.PosMonte(acerto, agora).X)
+		acerto:SetAttribute("ParadoZ", Config.PosMonte(acerto, agora).Z)
+		acerto.CFrame = CFrame.new(Config.PosMonte(acerto, agora))
+	end
+	-- a pá crava no chão (de ponta, inclinada) e a terra voa
 	local vinda = (fim - inicio) * Vector3.new(1, 0, 1)
 	if vinda.Magnitude < 1e-3 then vinda = Vector3.new(0, 0, -1) end
-	local cravada = CFrame.lookAt(monte.Position + Vector3.new(0, 4, 0), monte.Position + Vector3.new(0, 4, 0) + vinda.Unit + Vector3.new(0, -1.6, 0))
+	local topo = ponto + Vector3.new(0, 4, 0)
+	local cravada = CFrame.lookAt(topo, topo + vinda.Unit + Vector3.new(0, -1.6, 0))
 	cabo.CFrame = cravada
 	lamina.CFrame = cravada * CFrame.new(0, 0, -4)
 	local terra = Instance.new("ParticleEmitter")
@@ -605,40 +620,41 @@ arremessarPa = function(player, origem: Vector3, monte: BasePart)
 	terra.Lifetime = NumberRange.new(0.9)
 	terra.EmissionDirection = Enum.NormalId.Top
 	terra.Rate = 0
-	local poeira = Mapa.part({ Parent = modelo, Name = "Poeira", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(monte.Position + Vector3.new(0, 2, 0)), Transparency = 1, CanCollide = false, CanQuery = false })
+	local poeira = Mapa.part({ Parent = modelo, Name = "Poeira", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(ponto + Vector3.new(0, 1, 0)), Transparency = 1, CanCollide = false, CanQuery = false })
 	terra.Parent = poeira
-	terra:Emit(35)
+	terra:Emit(if acerto then 40 else 15)
 	task.wait(0.55)
 	task.delay(2.5, function() modelo:Destroy() end)
+	return acerto
 end
 
-rfCavar.OnServerInvoke = function(player, monte)
+rfCavar.OnServerInvoke = function(player, ponto)
 	local d = dados[player]
 	local s = sessao[player]
 	if not d or not s then return { ok = false, erro = "Carregando..." } end
-	if typeof(monte) ~= "Instance" or monte.Parent ~= pastaMontes then
-		return { ok = false, erro = "Esse monte já foi cavado!" }
-	end
+	if typeof(ponto) ~= "Vector3" then return { ok = false } end
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root then return { ok = false } end
 	if not naSacada(root.Position) then
 		return { ok = false, erro = "Pise na faixa amarela para lançar a pá!" }
 	end
+	local C = Config.Corredor
+	ponto = Vector3.new(math.clamp(ponto.X, C.xMin + 2, C.xMax - 2), 0, math.clamp(ponto.Z, C.zFim, C.zIni - 2))
+	local prof = Config.ProfEm(ponto.Z)
+	if prof > profundidade(player) then
+		return { ok = false, erro = "LONGE DEMAIS! Ali tem " .. prof .. "m, sua pá alcança " .. profundidade(player) .. "m", fundo = true }
+	end
 	local agora = os.clock()
-	if agora - (s.ultimaCavada or 0) < Config.TempoCavar * 0.8 then
+	if agora - (s.ultimaCavada or 0) < 1 then
 		return { ok = false }
 	end
-	if monte:GetAttribute("Prof") > profundidade(player) then
-		return { ok = false, erro = "Longe demais! Precisa de pá com " .. monte:GetAttribute("Prof") .. "m", fundo = true }
-	end
-	if monte:GetAttribute("Ocupado") then
-		return { ok = false, erro = "Alguém já acertou esse monte!" }
-	end
-	monte:SetAttribute("Ocupado", true)
 	s.ultimaCavada = agora
-	arremessarPa(player, root.Position, monte)
+	local monte = arremessarPa(player, root.Position, ponto)
 	if not dados[player] then return { ok = false } end
+	if not monte or not monte.Parent then
+		return { ok = false, errou = true, erro = "ERROU! A terra fugiu 😅" }
+	end
 	local resultado = sortear(player, monte)
 	removerMonte(monte)
 	resultado.ok = true

@@ -491,8 +491,20 @@ local function raioMira()
 	return cam:ViewportPointToRay(ponto.X, ponto.Y)
 end
 
--- monte mais perto da direção da mira; se soAlcance, só os que a pá alcança
-local function alvoMira(soAlcance, anguloMax)
+-- ponto do chão do corredor (y=0) para onde a mira aponta
+local function pontoMira(): Vector3?
+	local raio = raioMira()
+	local dir = raio.Direction
+	if dir.Y >= -0.01 then return nil end
+	local t = -raio.Origin.Y / dir.Y
+	local p = raio.Origin + dir * t
+	local C = Config.Corredor
+	if p.Z > C.zIni then return nil end
+	return Vector3.new(math.clamp(p.X, C.xMin + 2, C.xMax - 2), 0, math.max(p.Z, C.zFim - 20))
+end
+
+-- monte que a pá alcança, mais perto do centro da mira (para o arremesso automático)
+local function alvoMira(soAlcance)
 	local raio = raioMira()
 	local melhor, menor = nil, math.huge
 	local prof = minhaProf()
@@ -503,14 +515,28 @@ local function alvoMira(soAlcance, anguloMax)
 			if ang < menor then melhor, menor = m, ang end
 		end
 	end
-	if melhor and menor <= (anguloMax or 180) then return melhor end
-	return nil
+	return melhor
 end
 
--- mira no meio da tela (celular) e destaque do monte mirado
+-- os montes andam: cada cliente move os seus pelo relógio do servidor
+RunService.RenderStepped:Connect(function()
+	local tempo = workspace:GetServerTimeNow()
+	for _, m in pastaMontes:GetChildren() do
+		if m:GetAttribute("Ocupado") then
+			local px, pz = m:GetAttribute("ParadoX"), m:GetAttribute("ParadoZ")
+			if px and pz then m.CFrame = CFrame.new(px, -1.2, pz) end
+		elseif m:GetAttribute("Vel") then
+			m.CFrame = CFrame.new(Config.PosMonte(m, tempo))
+		end
+	end
+end)
+
+-- mira no meio da tela (celular), alvo no chão e destaque do monte perto do alvo
 local mira = rotulo({ Text = "+", Size = UDim2.new(0, 40, 0, 40), Position = UDim2.new(0.5, -20, 0.5, -20), TextColor3 = Color3.fromRGB(255, 240, 0), Visible = false, Parent = gui })
 local lblMira = rotulo({ Text = "", Size = UDim2.new(0, 360, 0, 30), Position = UDim2.new(0.5, -180, 0.5, 26), Visible = false, Parent = gui })
 local destaque = novo("Highlight", { FillTransparency = 0.6, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Enabled = false, Parent = workspace })
+local marcador = novo("Part", { Name = "AlvoMira", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Size = Vector3.new(0.3, Config.RaioAcerto * 2, Config.RaioAcerto * 2), Material = Enum.Material.Neon, Transparency = 0.45, Color = Color3.fromRGB(80, 255, 80), Parent = workspace })
+local pontoAtual = nil
 local alvoAtual = nil
 
 ----------------------------------------------------------------------
@@ -554,12 +580,12 @@ local function criarLanca()
 	return m, cabo, lamina
 end
 
-Remotes.Voo.OnClientEvent:Connect(function(inicio: Vector3, fim: Vector3, dur: number, altura: number, monte)
+Remotes.Voo.OnClientEvent:Connect(function(inicio: Vector3, fim: Vector3, dur: number, altura: number)
 	pararCutscene()
 	local m, cabo, lamina = criarLanca()
 	cutscene = { pa = m }
 	camera.CameraType = Enum.CameraType.Scriptable
-	local alvo = (monte and monte.Parent and monte.Position) or (fim - Vector3.new(0, 3, 0))
+	local alvo = fim - Vector3.new(0, 3, 0)
 	local t0 = os.clock()
 	local vinda = ((fim - inicio) * Vector3.new(1, 0, 1))
 	vinda = if vinda.Magnitude > 1e-3 then vinda.Unit else Vector3.new(0, 0, -1)
@@ -595,31 +621,32 @@ end)
 local btCavar
 local function cavar(alvoForcado)
 	if cavando or overlay.Visible then return end
-	if not (typeof(alvoForcado) == "Instance" and alvoForcado:IsA("BasePart")) then alvoForcado = nil end
+	if typeof(alvoForcado) ~= "Vector3" then alvoForcado = nil end
 	if not naSacada() then
 		aviso("Pise na faixa amarela (siga as setas) para lançar a pá! ⛏️", Color3.fromRGB(255, 220, 0))
 		return
 	end
-	local monte = alvoForcado or alvoAtual or alvoMira(true)
-	if not monte then
-		aviso("Mire num monte de terra brilhando!", Color3.fromRGB(255, 220, 0))
+	local ponto = alvoForcado or pontoMira()
+	if not ponto then
+		aviso("Mire no corredor lá embaixo!", Color3.fromRGB(255, 220, 0))
 		return
 	end
-	local prof = monte:GetAttribute("Prof") or 0
+	local prof = Config.ProfEm(ponto.Z)
 	if prof > minhaProf() then
-		aviso(string.format("LONGE DEMAIS! Esse monte tem %dm, sua pá alcança %dm", prof, minhaProf()), Color3.fromRGB(255, 70, 70))
+		aviso(string.format("LONGE DEMAIS! Ali tem %dm, sua pá alcança %dm", prof, minhaProf()), Color3.fromRGB(255, 70, 70))
 		return
 	end
 	cavando = true
 	btCavar.Text = "VOANDO..."
 	local ok, res = pcall(function()
-		return Remotes.Cavar:InvokeServer(monte)
+		return Remotes.Cavar:InvokeServer(ponto)
 	end)
 	btCavar.Text = "ARREMESSAR"
 	if ok and res and res.ok then
 		revelar(res)
 	elseif ok and res and res.erro then
 		aviso(res.erro, Color3.fromRGB(255, 90, 90))
+		if res.errou then task.wait(0.8) end
 	end
 	pararCutscene()
 	cavando = false
@@ -632,7 +659,7 @@ UserInputService.InputBegan:Connect(function(input, processado)
 	if processado then return end
 	if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		cavar()
-	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and naSacada() and alvoAtual then
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and naSacada() and pontoAtual then
 		cavar()
 	end
 end)
@@ -644,22 +671,41 @@ RunService.RenderStepped:Connect(function()
 	lblMira.Visible = em
 	if not em then
 		destaque.Enabled = false
+		marcador.Transparency = 1
 		alvoAtual = nil
+		pontoAtual = nil
 		return
 	end
-	local alvo = alvoMira(false, 8)
-	alvoAtual = alvo
-	if alvo then
-		local alcanca = (alvo:GetAttribute("Prof") or 0) <= minhaProf()
-		destaque.Adornee = alvo
-		destaque.Enabled = true
-		destaque.FillColor = if alcanca then Color3.fromRGB(80, 255, 80) else Color3.fromRGB(255, 60, 60)
-		destaque.OutlineColor = destaque.FillColor
-		lblMira.Text = if alcanca then string.format("%dm ✔ ARREMESSE!", alvo:GetAttribute("Prof")) else string.format("%dm • LONGE DEMAIS!", alvo:GetAttribute("Prof"))
-		lblMira.TextColor3 = destaque.FillColor
+	local p = pontoMira()
+	pontoAtual = p
+	if p and not cavando then
+		local prof = Config.ProfEm(p.Z)
+		local alcanca = prof <= minhaProf()
+		local cor = if alcanca then Color3.fromRGB(80, 255, 80) else Color3.fromRGB(255, 60, 60)
+		marcador.Transparency = 0.45
+		marcador.Color = cor
+		marcador.CFrame = CFrame.new(p + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		-- monte perto do alvo ganha destaque
+		local tempo = workspace:GetServerTimeNow()
+		local perto = nil
+		for _, m in pastaMontes:GetChildren() do
+			if not m:GetAttribute("Ocupado") then
+				local q = Config.PosMonte(m, tempo)
+				if (Vector3.new(q.X, 0, q.Z) - p).Magnitude <= Config.RaioAcerto then perto = m break end
+			end
+		end
+		alvoAtual = perto
+		destaque.Adornee = perto
+		destaque.Enabled = perto ~= nil
+		destaque.FillColor = cor
+		destaque.OutlineColor = cor
+		lblMira.Text = if not alcanca then string.format("%dm • LONGE DEMAIS!", prof) elseif perto then string.format("%dm • NA MIRA! ARREMESSE!", prof) else string.format("%dm • espere a terra passar...", prof)
+		lblMira.TextColor3 = cor
 	else
+		marcador.Transparency = 1
 		destaque.Enabled = false
-		lblMira.Text = "Mire num monte brilhando"
+		alvoAtual = nil
+		lblMira.Text = if cavando then "" else "Mire no corredor lá embaixo"
 		lblMira.TextColor3 = BRANCO
 	end
 end)
@@ -702,7 +748,7 @@ local function atualizarGuia()
 		alvoPos = pontoRaia
 		txt = "Pise na faixa amarela na beira e lance a pá nas covas lá embaixo!"
 	elseif not estado or #estado.memes == 0 then
-		txt = "Mire num monte VERDE e aperte ARREMESSAR!"
+		txt = "A terra anda! Mire no caminho dela e aperte ARREMESSAR na hora certa!"
 	elseif estado.cavadas < 4 then
 		txt = "Cada meme vai pro seu quintal e rende $ por segundo. Mais longe = mais raro!"
 	else
@@ -799,8 +845,13 @@ task.spawn(function()
 		auto = player:GetAttribute("Passe_CavarAuto") == true
 		if auto and not cavando and not overlay.Visible and naSacada() then
 			local m = alvoMira(true)
-			if m then
-				task.spawn(cavar, m)
+			local r = raiz()
+			if m and r then
+				-- mira onde o monte vai estar quando a pá chegar
+				local agora = Config.PosMonte(m, workspace:GetServerTimeNow())
+				local dur = Config.VooPa(r.Position + Vector3.new(0, 3, 0), agora + Vector3.new(0, 3, 0))
+				local futuro = Config.PosMonte(m, workspace:GetServerTimeNow() + dur + 0.15)
+				task.spawn(cavar, Vector3.new(futuro.X, 0, futuro.Z))
 			end
 		end
 		task.wait(0.5)

@@ -29,11 +29,7 @@ Mapa.CORES = CORES
 Mapa.ALTO = 40                                  -- altura do piso da base
 Mapa.BASE = { xMin = -110, xMax = 110, zMin = 0, zMax = 170 }
 Mapa.CORREDOR = { xMin = -30, xMax = 30, zIni = 0, zFim = -320 }
-Mapa.ZONA_Z = {                                 -- cada zona no corredor: z inicial e final
-	{ z0 = 0, z1 = -100 },
-	{ z0 = -100, z1 = -200 },
-	{ z0 = -200, z1 = -300 },
-}
+Mapa.ZONA_Z = Config.Zonas                      -- cada zona no corredor: z inicial e final
 Mapa.QUINTAIS = 5
 Mapa.SPAWN = Vector3.new(0, 40, 40)
 Mapa.COVAS = {}                                 -- { pos = Vector3, zona = n }

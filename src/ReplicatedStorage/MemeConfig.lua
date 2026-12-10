@@ -204,6 +204,38 @@ function Config.Formatar(n: number): string
 	return s .. SUFIXOS[i]
 end
 
+-- Corredor e zonas (z cresce para trás; o corredor vai para -z)
+Config.Corredor = { xMin = -30, xMax = 30, zIni = 0, zFim = -300 }
+Config.Zonas = {
+	{ z0 = 0, z1 = -100 },
+	{ z0 = -100, z1 = -200 },
+	{ z0 = -200, z1 = -300 },
+}
+Config.RaioAcerto = 6.5          -- distância (studs) do ponto onde a pá cai até o centro do monte
+
+-- profundidade de um ponto do corredor (mais longe = mais fundo). Devolve prof, zona.
+function Config.ProfEm(z: number): (number, number?)
+	if z > Config.Zonas[1].z0 then return 1, 1 end
+	for i, zr in Config.Zonas do
+		if z <= zr.z0 and z >= zr.z1 then
+			local tema = Config.Temas[i]
+			local t = (zr.z0 - z) / (zr.z0 - zr.z1)
+			return math.max(1, math.floor(tema.profMin + (tema.profMax - tema.profMin) * t + 0.5)), i
+		end
+	end
+	return math.huge, nil
+end
+
+-- posição de um monte que anda (mesma conta no servidor e no cliente, pelo relógio do servidor)
+function Config.PosMonte(m: Instance, tempo: number): Vector3
+	local bx, bz = m:GetAttribute("BaseX") or 0, m:GetAttribute("BaseZ") or 0
+	local ax, az = m:GetAttribute("AmpX") or 0, m:GetAttribute("AmpZ") or 0
+	local w, f = m:GetAttribute("Vel") or 0, m:GetAttribute("Fase") or 0
+	local x = math.clamp(bx + ax * math.sin(w * tempo + f), Config.Corredor.xMin + 5, Config.Corredor.xMax - 5)
+	local z = bz + az * math.sin(w * 0.55 * tempo + f * 1.7)
+	return Vector3.new(x, -1.2, z)
+end
+
 -- Voo da pá (igual no servidor e na câmera do cliente): arco de lança
 function Config.VooPa(inicio: Vector3, fim: Vector3)
 	local dist = (fim - inicio).Magnitude
