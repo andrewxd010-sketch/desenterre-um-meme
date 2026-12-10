@@ -21,8 +21,9 @@ concurrency:
 
 env:
   LUNE_VERSION: "0.11.2"
-  UNIVERSE_ID: "COLOQUE_O_UNIVERSE_ID"
-  PLACE_ID: "COLOQUE_O_PLACE_ID"
+  UNIVERSE_ID: "10780961229"
+  # vazio = descobre o lugar inicial do jogo sozinho
+  PLACE_ID: ""
 
 jobs:
   montar:
@@ -65,7 +66,11 @@ jobs:
           TIPO: ${{ inputs.tipo || 'Published' }}
         run: |
           if [ -z "$ROBLOX_API_KEY" ]; then echo "::error::Falta o secret ROBLOX_API_KEY"; exit 1; fi
-          case "$PLACE_ID$UNIVERSE_ID" in *COLOQUE*) echo "::error::Falta preencher UNIVERSE_ID/PLACE_ID no workflow"; exit 1;; esac
+          if [ -z "$PLACE_ID" ]; then
+            PLACE_ID=$(curl -fsS "https://games.roblox.com/v1/games?universeIds=${UNIVERSE_ID}" | jq -r '.data[0].rootPlaceId // empty')
+          fi
+          if [ -z "$PLACE_ID" ]; then echo "::error::Não achei o place ID; preencha PLACE_ID no workflow"; exit 1; fi
+          echo "Universe ${UNIVERSE_ID} / Place ${PLACE_ID}"
           for espera in 0 30 60 120 180; do
             sleep $espera
             status=$(curl -sS -o resposta.json -w '%{http_code}' -X POST \
