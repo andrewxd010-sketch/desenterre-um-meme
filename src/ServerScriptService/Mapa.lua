@@ -469,9 +469,9 @@ local function praca(pasta)
 	local bau = Instance.new("Model")
 	bau.Name = "BauGratis"
 	bau.Parent = pasta
-	local caixa = part({ Parent = bau, Name = "Caixa", Size = Vector3.new(5, 3.5, 3.5), CFrame = CFrame.new(-18, Y + 1.75, 22), Color = Color3.fromRGB(160, 100, 50), Material = Enum.Material.WoodPlanks })
-	part({ Parent = bau, Name = "Tampa", Size = Vector3.new(5.2, 1, 3.7), CFrame = CFrame.new(-18, Y + 4, 22), Color = CORES.argila })
-	part({ Parent = bau, Name = "Fecho", Size = Vector3.new(1, 1, 0.3), CFrame = CFrame.new(-18, Y + 3.3, 20.2), Color = CORES.amarelo, Material = Enum.Material.Neon })
+	local caixa = part({ Parent = bau, Name = "Caixa", Size = Vector3.new(5, 3.5, 3.5), CFrame = CFrame.new(-38, Y + 1.75, 12), Color = Color3.fromRGB(160, 100, 50), Material = Enum.Material.WoodPlanks })
+	part({ Parent = bau, Name = "Tampa", Size = Vector3.new(5.2, 1, 3.7), CFrame = CFrame.new(-38, Y + 4, 12), Color = CORES.argila })
+	part({ Parent = bau, Name = "Fecho", Size = Vector3.new(1, 1, 0.3), CFrame = CFrame.new(-38, Y + 3.3, 10.2), Color = CORES.amarelo, Material = Enum.Material.Neon })
 	bau.PrimaryPart = caixa
 	local bp = prompt(caixa, "PegarBau", "Pegar presente", "Baú grátis")
 	bp.HoldDuration = 0.4
@@ -585,8 +585,8 @@ function Mapa.construir()
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(12, 1, 12)
 	spawn.CFrame = CFrame.new(Mapa.SPAWN + Vector3.new(0, 0.5, 0))
-	spawn.Color = CORES.amarelo
-	spawn.Material = Enum.Material.Neon
+	spawn.Transparency = 1
+	spawn.CanCollide = false
 	spawn.Duration = 0
 	spawn.Neutral = true
 	local decal = spawn:FindFirstChildOfClass("Decal")

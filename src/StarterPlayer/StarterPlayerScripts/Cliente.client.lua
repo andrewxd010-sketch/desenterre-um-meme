@@ -559,6 +559,7 @@ end)
 
 RunService.RenderStepped:Connect(function()
 	local em = naSacada()
+	btCavar.Visible = em
 	mira.Visible = em
 	lblMira.Visible = em
 	if not em then
