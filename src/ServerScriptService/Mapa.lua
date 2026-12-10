@@ -191,7 +191,7 @@ local function iluminacao()
 	Lighting.GlobalShadows = true
 	Lighting.EnvironmentDiffuseScale = 0.5
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Saturation = 0.25
+	cc.Saturation = 0.05
 	cc.Contrast = 0.08
 	cc.Parent = Lighting
 	local atm = Instance.new("Atmosphere")
@@ -268,7 +268,7 @@ local function base(pasta)
 		for z = B.zMin, B.zMax - 1, tile do
 			local tz = math.min(tile, B.zMax - z)
 			local par = ((x - B.xMin) / tile + (z - B.zMin) / tile) % 2 == 0
-			part({ Parent = pasta, Name = "Chao", Size = Vector3.new(tile, 1, tz), CFrame = CFrame.new(x + tile / 2, Y - 0.45, z + tz / 2), Color = if par then Color3.fromRGB(118, 222, 58) else Color3.fromRGB(86, 190, 40), Material = Enum.Material.SmoothPlastic })
+			part({ Parent = pasta, Name = "Chao", Size = Vector3.new(tile, 1, tz), CFrame = CFrame.new(x + tile / 2, Y - 0.45, z + tz / 2), Color = if par then Color3.fromRGB(104, 178, 62) else Color3.fromRGB(78, 146, 46), Material = Enum.Material.SmoothPlastic })
 		end
 	end
 	-- cerca branca na beira (com abertura para a sacada) + parede invisível alta
@@ -588,18 +588,11 @@ function Mapa.construir()
 	local decal = spawn:FindFirstChildOfClass("Decal")
 	if decal then decal:Destroy() end
 
-	local bitu = Mapa.criarBitu(pasta, CFrame.new(10, Mapa.ALTO + 1, 28) * CFrame.Angles(0, math.rad(200), 0), 1.2)
-	bitu.Name = "BituGuia"
-	balao(pasta, bitu.PrimaryPart, "Oi! Eu sou o Bitu 🤖 Pisa na faixa amarela e lança a pá!", 6)
-
 	quintais(pasta)
 	praca(pasta)
 
 	-- decoração brasileira
 	local Y = Mapa.ALTO
-	bandeirinhas(pasta, Vector3.new(-40, 13, 12), Vector3.new(40, 13, 12), Y)
-	bandeirinhas(pasta, Vector3.new(-40, 13, 12), Vector3.new(-40, 13, 85), Y)
-	bandeirinhas(pasta, Vector3.new(40, 13, 12), Vector3.new(40, 13, 85), Y)
 	orelhao(pasta, Vector3.new(-40, Y, 20))
 	for _, pos in { Vector3.new(-100, Y, 55), Vector3.new(100, Y, 55), Vector3.new(-60, Y, 8), Vector3.new(60, Y, 8) } do
 		part({ Parent = pasta, Name = "Coqueiro", Size = Vector3.new(1.4, 14, 1.4), CFrame = CFrame.new(pos + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(8)), Color = Color3.fromRGB(140, 100, 60) })
