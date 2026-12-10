@@ -1,0 +1,71 @@
+# Sobe o mapa do Blender (modelos/mapa/*.fbx) para o Roblox como Model (Open Cloud Assets) e mostra o id.
+# Roda sozinho quando um FBX novo entra em modelos/, ou à mão: Actions > "Subir modelo" > Run workflow.
+# A chave precisa da permissão Assets (read + write).
+name: Subir modelo
+
+on:
+  push:
+    branches: [main]
+    paths: ["modelos/**.fbx"]
+  workflow_dispatch:
+    inputs:
+      arquivo:
+        description: "caminho do FBX"
+        default: "modelos/mapa/Mapa_Desenterre.fbx"
+
+env:
+  UNIVERSE_ID: "10780961229"
+
+jobs:
+  subir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Subir e resolver id
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY || secrets.ROBLOX_API_KEY_3 }}
+          ARQUIVO: ${{ inputs.arquivo }}
+        run: |
+          set -u
+          if [ -n "${ARQUIVO:-}" ]; then lista="$ARQUIVO"; else
+            lista=$(git diff --name-only HEAD~1 HEAD -- 'modelos/**.fbx' || true)
+          fi
+          : > ids.txt
+          dono=$(curl -sS "https://games.roblox.com/v1/games?universeIds=${UNIVERSE_ID}")
+          tipo=$(echo "$dono" | jq -r '.data[0].creator.type'); id=$(echo "$dono" | jq -r '.data[0].creator.id')
+          if [ "$tipo" = "Group" ]; then criador="{\"groupId\":\"$id\"}"; else criador="{\"userId\":\"$id\"}"; fi
+          echo "::notice::criador: $tipo $id"
+          for f in $lista; do
+            nome=$(basename "$f" .fbx)
+            req=$(jq -nc --arg n "DUM_${nome}" --argjson c "$criador" '{assetType:"Model",displayName:$n,description:"mapa do Desenterre um Meme (Blender)",creationContext:{creator:$c}}')
+            st=$(curl -sS -o op.json -w '%{http_code}' -X POST https://apis.roblox.com/assets/v1/assets \
+              -H "x-api-key: $ROBLOX_API_KEY" -F "request=$req" -F "fileContent=@$f;type=model/fbx")
+            cat op.json; echo
+            if [ "$st" != "200" ]; then echo "::error::upload de $nome: HTTP $st $(head -c 300 op.json | tr -d '\n')"; exit 1; fi
+            op=$(jq -r '.path // .operationId' op.json)
+            for i in $(seq 1 90); do
+              curl -sS -o res.json "https://apis.roblox.com/assets/v1/${op#assets/v1/}" -H "x-api-key: $ROBLOX_API_KEY"
+              [ "$(jq -r '.done // false' res.json)" = "true" ] && break; sleep 4
+            done
+            cat res.json; echo
+            asset=$(jq -r '.response.assetId // empty' res.json)
+            if [ -z "$asset" ]; then echo "::error::sem assetId: $(head -c 300 res.json | tr -d '\n')"; exit 1; fi
+            echo "::notice::MODELO $nome = $asset"; echo "$asset" >> ids.txt
+          done
+      - name: Instalar Lune
+        run: |
+          curl -fsSL -o lune.zip "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip"
+          unzip -q lune.zip -d "$HOME/lune" && chmod +x "$HOME/lune/lune" && echo "$HOME/lune" >> "$GITHUB_PATH"
+      - name: Conferir estrutura
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY || secrets.ROBLOX_API_KEY_3 }}
+        run: |
+          for id in $(cat ids.txt); do
+            curl -sS -o loc.json "https://apis.roblox.com/asset-delivery-api/v1/assetId/$id" -H "x-api-key: $ROBLOX_API_KEY"
+            url=$(jq -r '.location // empty' loc.json)
+            if [ -z "$url" ]; then echo "::warning::sem location para $id: $(head -c 200 loc.json | tr -d '\n')"; continue; fi
+            curl -sSL -o m.rbxm "$url"
+            lune run tools/conferir-modelo.luau m.rbxm || echo "::warning::não consegui ler o modelo"
+          done
