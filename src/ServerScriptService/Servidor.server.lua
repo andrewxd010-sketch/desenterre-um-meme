@@ -340,9 +340,9 @@ local montesPorZona = { 0, 0, 0 }
 local function criarMonte(zona: number)
 	local tema = Config.Temas[zona]
 	local zr = Mapa.ZONA_Z[zona]
-	local x = math.random(-170, 170)
-	local z = math.random(zr.z1 + 8, zr.z0 - 10)
-	-- quanto mais longe do mirante, mais fundo (e mais raro)
+	local x = math.random(-34, 34)
+	local z = math.random(zr.z1 + 6, zr.z0 - 6)
+	-- quanto mais longe na raia, mais fundo (e mais raro)
 	local t = (zr.z0 - z) / (zr.z0 - zr.z1)
 	local prof = math.max(1, math.floor(tema.profMin + (tema.profMax - tema.profMin) * math.clamp(t, 0, 1) + 0.5))
 
@@ -393,7 +393,7 @@ for zona = 1, #Config.Temas do
 	end
 end
 
-local noMirante, arremessarPa
+local naRaia, arremessarPa
 
 local function removerMonte(monte)
 	local zona = monte:GetAttribute("Zona")
@@ -521,9 +521,9 @@ local function sortear(player, monte)
 	}
 end
 
-local M = Mapa.MIRANTE
-noMirante = function(pos: Vector3): boolean
-	return pos.Y > M.altura - 1 and pos.X >= M.xMin - 2 and pos.X <= M.xMax + 2 and pos.Z >= M.zMin - 2 and pos.Z <= M.zMax + 2
+naRaia = function(pos: Vector3): boolean
+	-- vale arremessar de qualquer lugar da praça/raia (não de dentro do quintal)
+	return pos.X >= Config.Raia.xMin and pos.X <= Config.Raia.xMax
 end
 
 -- a pá sai da mão do jogador, gira no ar em arco e cai no monte (todo mundo vê)
@@ -595,8 +595,8 @@ rfCavar.OnServerInvoke = function(player, monte)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root then return { ok = false } end
-	if not noMirante(root.Position) then
-		return { ok = false, erro = "Suba no mirante para arremessar!" }
+	if not naRaia(root.Position) then
+		return { ok = false, erro = "Volte pra raia para arremessar!" }
 	end
 	local agora = os.clock()
 	if agora - (s.ultimaCavada or 0) < Config.TempoCavar * 0.8 then
@@ -712,6 +712,16 @@ if promptLoja then
 	promptLoja.Triggered:Connect(function(player)
 		evAbrirLoja:FireClient(player, "Pas")
 	end)
+end
+
+-- venda, barraca de sorte e máquina de mutação
+for nome, aba in { AbrirVenda = "Memes", AbrirRobux = "Robux", AbrirMaquina = "Robux" } do
+	local pr = mapa:FindFirstChild(nome, true)
+	if pr then
+		pr.Triggered:Connect(function(player)
+			evAbrirLoja:FireClient(player, aba)
+		end)
+	end
 end
 
 -- baú grátis

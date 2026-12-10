@@ -327,6 +327,10 @@ botao({ Text = "Ir pro quintal", Size = UDim2.new(1, 0, 0, 40), BackgroundColor3
 end)
 
 Remotes.AbrirLoja.OnClientEvent:Connect(function(aba)
+	if aba == "Memes" then
+		abrir(jQuintal)
+		return
+	end
 	abaLoja = aba or "Pas"
 	abrir(jLoja)
 end)
@@ -456,20 +460,19 @@ local function revelar(res)
 end
 
 ----------------------------------------------------------------------
--- Arremessar a pá (do alto do mirante)
+-- Arremessar a pá ao longo da raia
 ----------------------------------------------------------------------
-local M = Config.Mirante
 
 local function raiz()
 	local c = player.Character
 	return c and c:FindFirstChild("HumanoidRootPart")
 end
 
-local function noMirante()
+local function naRaia()
 	local r = raiz()
 	if not r then return false end
 	local p = r.Position
-	return p.Y > M.altura - 1 and p.X >= M.xMin - 2 and p.X <= M.xMax + 2 and p.Z >= M.zMin - 2 and p.Z <= M.zMax + 2
+	return p.X >= Config.Raia.xMin and p.X <= Config.Raia.xMax
 end
 
 local function minhaProf()
@@ -513,8 +516,8 @@ local btCavar
 local function cavar(alvoForcado)
 	if cavando or overlay.Visible then return end
 	if not (typeof(alvoForcado) == "Instance" and alvoForcado:IsA("BasePart")) then alvoForcado = nil end
-	if not noMirante() then
-		aviso("Suba no mirante (siga a linha amarela) para arremessar a pá! ⛏️", Color3.fromRGB(255, 220, 0))
+	if not naRaia() then
+		aviso("Volte pra raia para arremessar a pá! ⛏️", Color3.fromRGB(255, 220, 0))
 		return
 	end
 	local monte = alvoForcado or alvoAtual or alvoMira(true)
@@ -548,13 +551,13 @@ UserInputService.InputBegan:Connect(function(input, processado)
 	if processado then return end
 	if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		cavar()
-	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and noMirante() and alvoAtual then
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and naRaia() and alvoAtual then
 		cavar()
 	end
 end)
 
 RunService.RenderStepped:Connect(function()
-	local em = noMirante()
+	local em = naRaia()
 	mira.Visible = em
 	lblMira.Visible = em
 	if not em then
@@ -597,7 +600,7 @@ local beam = novo("Beam", {
 local attJogador = nil
 
 local balcao = mapa:WaitForChild("Loja"):WaitForChild("Balcao")
-local topoMirante = Vector3.new(M.ponta.X, M.altura + 1, (M.zMax + M.zMin) / 2)
+local pontoRaia = Vector3.new(0, 1, 30)
 
 local function atualizarGuia()
 	local r = raiz()
@@ -609,13 +612,13 @@ local function atualizarGuia()
 	local alvoPos, txt = nil, ""
 	local proxPa = estado and Config.Pas[estado.pa + 1]
 	local dinheiro = player:GetAttribute("Dinheiro") or 0
-	local em = noMirante()
+	local em = naRaia()
 	if proxPa and dinheiro >= proxPa.preco and estado and #estado.memes > 0 then
 		alvoPos = balcao.Position
 		txt = "Você já pode comprar a " .. proxPa.nome .. "! Corre na Casa de Material 🛠️"
 	elseif not em then
-		alvoPos = topoMirante
-		txt = "Suba no mirante e arremesse a pá nos montes brilhando!"
+		alvoPos = pontoRaia
+		txt = "Volte pra raia e arremesse a pá nos montes brilhando!"
 	elseif not estado or #estado.memes == 0 then
 		txt = "Mire num monte VERDE e aperte ARREMESSAR!"
 	elseif estado.cavadas < 4 then
@@ -712,7 +715,7 @@ task.spawn(function()
 		pcall(atualizarMundo)
 		-- Cavar Automático (gamepass)
 		auto = player:GetAttribute("Passe_CavarAuto") == true
-		if auto and not cavando and not overlay.Visible and noMirante() then
+		if auto and not cavando and not overlay.Visible and naRaia() then
 			local m = alvoMira(true)
 			if m then
 				task.spawn(cavar, m)

@@ -1,5 +1,6 @@
--- Monta o mapa inteiro por código (chão em xadrez, spawn, quintais, loja, zonas de escavação,
--- portões, decoração brasileira e o Bitu). Assim o place não depende de nada feito à mão.
+-- Monta o mapa por código, no layout do vale comprido: praça com lojas perto do spawn, raia central
+-- de grama indo para longe (-z) com os montes, quintais cercados à esquerda, paredão de terra à direita,
+-- linha de alcance máximo, areia e água no fim. As medidas batem com o modelo do Blender (mapa/).
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,15 +25,16 @@ local CORES = {
 }
 Mapa.CORES = CORES
 
--- Medidas do mapa
-Mapa.LARGURA = 360            -- x de -180 a 180
+-- Medidas do mapa (1 unidade = 1 stud)
+Mapa.RAIA = { xMin = -40, xMax = 40, zIni = 80, zFim = -300 }
 Mapa.ZONA_Z = {                -- cada zona: z inicial (mais perto) e final (mais longe)
-	{ z0 = -40, z1 = -125 },
-	{ z0 = -135, z1 = -215 },
-	{ z0 = -225, z1 = -305 },
+	{ z0 = 0, z1 = -100 },
+	{ z0 = -100, z1 = -200 },
+	{ z0 = -200, z1 = -300 },
 }
-Mapa.QUINTAL_Z = 95
 Mapa.QUINTAIS = 8
+Mapa.QUINTAL_X = -87
+Mapa.SPAWN = Vector3.new(-10, 0, 52)
 
 local function part(props)
 	local p = Instance.new("Part")
@@ -205,37 +207,6 @@ local function iluminacao()
 	bloom.Parent = Lighting
 end
 
-local function chao(pasta)
-	local tile = 24
-	local x0, x1 = -192, 192
-	local z0, z1 = -312, 144
-	local i = 0
-	for x = x0, x1 - tile, tile do
-		for z = z0, z1 - tile, tile do
-			i += 1
-			local zona = nil
-			for zi, zr in Mapa.ZONA_Z do
-				if z + tile / 2 <= zr.z0 and z + tile / 2 >= zr.z1 then zona = zi end
-			end
-			local par = ((x - x0) / tile + (z - z0) / tile) % 2 == 0
-			local cor = if par then CORES.grama1 else CORES.grama2
-			if zona then
-				local tema = Config.Temas[zona]
-				cor = (if par then CORES.terra else CORES.terraEscura):Lerp(tema.cor, 0.18)
-			end
-			part({ Parent = pasta, Name = "Chao", Size = Vector3.new(tile, 4, tile), CFrame = CFrame.new(x + tile / 2, -2, z + tile / 2), Color = cor, Material = if zona then Enum.Material.Ground else Enum.Material.Grass })
-		end
-	end
-	-- bordas (muro baixo de blocos)
-	local function muro(cf, size)
-		part({ Parent = pasta, Name = "Muro", Size = size, CFrame = cf, Color = Color3.fromRGB(230, 120, 60), Material = Enum.Material.Brick })
-	end
-	muro(CFrame.new(x0 - 2, 4, (z0 + z1) / 2), Vector3.new(4, 8, z1 - z0))
-	muro(CFrame.new(x1 + 2, 4, (z0 + z1) / 2), Vector3.new(4, 8, z1 - z0))
-	muro(CFrame.new(0, 4, z0 - 2), Vector3.new(x1 - x0 + 8, 8, 4))
-	muro(CFrame.new(0, 4, z1 + 2), Vector3.new(x1 - x0 + 8, 8, 4))
-end
-
 local function bandeirinhas(pasta, a: Vector3, b: Vector3)
 	local cores = { Color3.fromRGB(255, 60, 60), CORES.amarelo, CORES.azul, CORES.verde, Color3.fromRGB(255, 120, 200) }
 	part({ Parent = pasta, Name = "Poste", Size = Vector3.new(0.8, a.Y, 0.8), CFrame = CFrame.new(a.X, a.Y / 2, a.Z), Color = Color3.fromRGB(120, 80, 50) })
@@ -261,42 +232,136 @@ local function orelhao(pasta, pos: Vector3)
 end
 
 local function barraca(pasta, cf: CFrame, cor: Color3, nome: string)
-	part({ Parent = pasta, Size = Vector3.new(10, 3, 5), CFrame = cf * CFrame.new(0, 1.5, 0), Color = Color3.fromRGB(180, 130, 80), Material = Enum.Material.WoodPlanks })
+	local balcao = part({ Parent = pasta, Size = Vector3.new(10, 3, 5), CFrame = cf * CFrame.new(0, 1.5, 0), Color = Color3.fromRGB(180, 130, 80), Material = Enum.Material.WoodPlanks })
 	for _, x in { -4.6, 4.6 } do
 		part({ Parent = pasta, Size = Vector3.new(0.5, 7, 0.5), CFrame = cf * CFrame.new(x, 3.5, 2), Color = Color3.fromRGB(120, 90, 60) })
 	end
 	local toldo = part({ Parent = pasta, Size = Vector3.new(11, 0.5, 6), CFrame = cf * CFrame.new(0, 7, 0.5) * CFrame.Angles(math.rad(-10), 0, 0), Color = cor, Material = Enum.Material.Fabric })
 	texto(toldo, nome, nil, Color3.new(1, 1, 1), Enum.NormalId.Top)
+	local placa = part({ Parent = pasta, Size = Vector3.new(9, 2.2, 0.4), CFrame = cf * CFrame.new(0, 8.6, -2.4), Color = Color3.fromRGB(250, 250, 250) })
+	texto(placa, nome, nil, cor, Enum.NormalId.Front)
+	return balcao
+end
+
+local function prompt(parent, nome, acao, objeto)
+	local p = Instance.new("ProximityPrompt")
+	p.Name = nome
+	p.ActionText = acao
+	p.ObjectText = objeto or ""
+	p.HoldDuration = 0
+	p.MaxActivationDistance = 14
+	p.RequiresLineOfSight = false
+	p.Parent = parent
+	return p
+end
+
+
+----------------------------------------------------------------------
+-- Chão: praça, raia central em xadrez (com a cor de cada zona), areia, água
+----------------------------------------------------------------------
+local function chao(pasta)
+	local R = Mapa.RAIA
+	local tile = 10
+	-- raia + praça (x -40..48, z 80..-300)
+	for x = R.xMin, R.xMax - tile, tile do
+		for z = R.zFim, R.zIni - tile, tile do
+			local cz = z + tile / 2
+			local par = ((x - R.xMin) / tile + (z - R.zFim) / tile) % 2 == 0
+			local cor = if par then CORES.grama1 else CORES.grama2
+			local mat = Enum.Material.Grass
+			for zi, zr in Mapa.ZONA_Z do
+				if zi > 1 and cz <= zr.z0 and cz >= zr.z1 then
+					cor = (if par then CORES.terra else CORES.terraEscura):Lerp(Config.Temas[zi].cor, 0.15)
+					mat = Enum.Material.Ground
+				end
+			end
+			part({ Parent = pasta, Name = "Chao", Size = Vector3.new(tile, 4, tile), CFrame = CFrame.new(x + tile / 2, -2, cz), Color = cor, Material = mat })
+		end
+	end
+	-- faixa colorida no começo de cada zona
+	for zi, zr in Mapa.ZONA_Z do
+		part({ Parent = pasta, Name = "FaixaZona", Size = Vector3.new(R.xMax - R.xMin, 0.2, 2), CFrame = CFrame.new(0, 0.1, zr.z0), Color = Config.Temas[zi].cor, Material = Enum.Material.Neon, CanCollide = false })
+	end
+	-- linha vermelha de alcance máximo
+	local linha = part({ Parent = pasta, Name = "AlcanceMaximo", Size = Vector3.new(R.xMax - R.xMin, 0.3, 2), CFrame = CFrame.new(0, 0.15, R.zFim), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false })
+	local pl = part({ Parent = pasta, Size = Vector3.new(30, 5, 0.6), CFrame = CFrame.new(0, 10, R.zFim - 2), Color = Color3.fromRGB(255, 40, 40) })
+	texto(pl, "ALCANCE MÁXIMO", nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
+	texto(pl, "ALCANCE MÁXIMO", nil, Color3.new(1, 1, 1), Enum.NormalId.Back)
+	local _ = linha
+	-- areia e água
+	part({ Parent = pasta, Name = "Areia", Size = Vector3.new(220, 4, 60), CFrame = CFrame.new(-20, -2, -330), Color = Color3.fromRGB(240, 215, 150), Material = Enum.Material.Sand })
+	part({ Parent = pasta, Name = "Agua", Size = Vector3.new(400, 2, 120), CFrame = CFrame.new(0, -1.5, -420), Color = Color3.fromRGB(40, 150, 255), Material = Enum.Material.Glass, Transparency = 0.3, CanCollide = false })
+	part({ Parent = pasta, Name = "FundoAgua", Size = Vector3.new(400, 1, 120), CFrame = CFrame.new(0, -4, -420), Color = Color3.fromRGB(20, 90, 160) })
+	-- praça e lado dos quintais (grama), caminho laranja
+	part({ Parent = pasta, Name = "LadoQuintais", Size = Vector3.new(90, 4, 400), CFrame = CFrame.new(-85, -2, -120), Color = CORES.grama2, Material = Enum.Material.Grass })
+	part({ Parent = pasta, Name = "Caminho", Size = Vector3.new(8, 4, 380), CFrame = CFrame.new(44, -1.9, -110), Color = Color3.fromRGB(230, 150, 60), Material = Enum.Material.Sand })
+	part({ Parent = pasta, Name = "FundoPraca", Size = Vector3.new(220, 4, 30), CFrame = CFrame.new(-20, -2, 95), Color = CORES.grama1, Material = Enum.Material.Grass })
+	-- muros de borda (invisíveis) para ninguém sair do mapa
+	local function muro(cf, size)
+		part({ Parent = pasta, Name = "Borda", Size = size, CFrame = cf, Transparency = 1 })
+	end
+	muro(CFrame.new(-131, 20, -120), Vector3.new(2, 40, 460))
+	muro(CFrame.new(-20, 20, 111), Vector3.new(240, 40, 2))
+	muro(CFrame.new(-20, 20, -362), Vector3.new(240, 40, 2))
+	muro(CFrame.new(73, 20, -120), Vector3.new(2, 40, 460))
+	part({ Parent = pasta, Name = "FundoLeste", Size = Vector3.new(32, 4, 70), CFrame = CFrame.new(56, -2, 75), Color = CORES.grama2, Material = Enum.Material.Grass })
 end
 
 ----------------------------------------------------------------------
--- Quintais: 8 terrenos lado a lado, cada um com 16 pedestais (8 + 8 do gamepass)
+-- Paredão de terra à direita (x 48..72, altura 30) com portas escuras
+----------------------------------------------------------------------
+local function paredao(pasta)
+	local zIni, zFim = 40, -320
+	local altura = 30
+	local bloco = 10
+	for z = zFim, zIni - bloco, bloco do
+		for y = 0, altura - bloco, bloco do
+			local par = ((z - zFim) / bloco + y / bloco) % 2 == 0
+			part({ Parent = pasta, Name = "Paredao", Size = Vector3.new(24, bloco, bloco), CFrame = CFrame.new(60, y + bloco / 2, z + bloco / 2), Color = if par then Color3.fromRGB(140, 95, 55) else Color3.fromRGB(120, 80, 45), Material = Enum.Material.Ground })
+		end
+		part({ Parent = pasta, Name = "GramaTopo", Size = Vector3.new(24, 1, bloco), CFrame = CFrame.new(60, altura + 0.5, z + bloco / 2), Color = CORES.grama1, Material = Enum.Material.Grass })
+	end
+	for z = zIni - 13, zFim + 13, -26 do
+		part({ Parent = pasta, Name = "Porta", Size = Vector3.new(0.4, 9, 6), CFrame = CFrame.new(47.9, 4.5, z), Color = Color3.fromRGB(30, 30, 40), CanCollide = false })
+	end
+	-- árvores de bloquinho no alto
+	for z = zIni - 20, zFim, -45 do
+		part({ Parent = pasta, Name = "Tronco", Size = Vector3.new(2, 6, 2), CFrame = CFrame.new(64, altura + 4, z), Color = Color3.fromRGB(110, 70, 40) })
+		part({ Parent = pasta, Name = "Copa", Size = Vector3.new(9, 6, 9), CFrame = CFrame.new(64, altura + 9, z), Color = if (z // 45) % 2 == 0 then Color3.fromRGB(255, 220, 40) else Color3.fromRGB(60, 170, 60) })
+	end
+end
+
+----------------------------------------------------------------------
+-- Quintais: 8 em fila à esquerda (centro x=-87, z = 52 - i*46), portão virado para a raia (+x)
 ----------------------------------------------------------------------
 local function quintais(pasta)
 	local q = Instance.new("Folder")
 	q.Name = "Quintais"
 	q.Parent = pasta
-	local passo = 44
 	for i = 1, Mapa.QUINTAIS do
-		local x = -((Mapa.QUINTAIS - 1) * passo) / 2 + (i - 1) * passo
-		local origem = CFrame.new(x, 0, Mapa.QUINTAL_Z)
+		local zc = 52 - (i - 1) * 46
+		-- origem virada para +x: o "frente" local (-Z) aponta para a raia
+		local origem = CFrame.new(Mapa.QUINTAL_X, 0, zc) * CFrame.Angles(0, math.rad(-90), 0)
 		local m = Instance.new("Model")
 		m.Name = "Quintal" .. i
 		m:SetAttribute("Indice", i)
 		m.Parent = q
-		local piso = part({ Parent = m, Name = "Piso", Size = Vector3.new(40, 0.6, 40), CFrame = origem * CFrame.new(0, 0.3, 0), Color = Color3.fromRGB(235, 225, 200), Material = Enum.Material.Concrete })
+		local piso = part({ Parent = m, Name = "Piso", Size = Vector3.new(40, 0.6, 40), CFrame = origem * CFrame.new(0, 0.3, 0), Color = Color3.fromRGB(235, 215, 160), Material = Enum.Material.Sand })
 		m.PrimaryPart = piso
-		-- cerquinha
-		for _, lado in { { 0, -20, 40, 0.6 }, { -20, 0, 0.6, 40 }, { 20, 0, 0.6, 40 } } do
-			part({ Parent = m, Name = "Cerca", Size = Vector3.new(lado[3], 2.5, lado[4]), CFrame = origem * CFrame.new(lado[1], 1.25, -lado[2]), Color = Color3.fromRGB(255, 255, 255), Material = Enum.Material.WoodPlanks })
-		end
-		-- placa do dono (de frente para o spawn)
-		local pl = part({ Parent = m, Name = "PlacaDono", Size = Vector3.new(16, 4, 0.6), CFrame = origem * CFrame.new(0, 6, -21), Color = CORES.argila })
-		local lbl = texto(pl, "Quintal livre", nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
+		-- cerca azul (fundo e laterais) e frente com portão aberto no meio
+		local azul = Color3.fromRGB(40, 120, 255)
+		part({ Parent = m, Name = "Cerca", Size = Vector3.new(40, 2.5, 0.6), CFrame = origem * CFrame.new(0, 1.25, 20), Color = azul })
+		part({ Parent = m, Name = "Cerca", Size = Vector3.new(0.6, 2.5, 40), CFrame = origem * CFrame.new(-20, 1.25, 0), Color = azul })
+		part({ Parent = m, Name = "Cerca", Size = Vector3.new(0.6, 2.5, 40), CFrame = origem * CFrame.new(20, 1.25, 0), Color = azul })
+		part({ Parent = m, Name = "Cerca", Size = Vector3.new(14, 2.5, 0.6), CFrame = origem * CFrame.new(-13, 1.25, -20), Color = azul })
+		part({ Parent = m, Name = "Cerca", Size = Vector3.new(14, 2.5, 0.6), CFrame = origem * CFrame.new(13, 1.25, -20), Color = azul })
+		-- placa do dono no portão
+		local pl = part({ Parent = m, Name = "PlacaDono", Size = Vector3.new(14, 3.5, 0.6), CFrame = origem * CFrame.new(0, 7, -21), Color = Color3.fromRGB(250, 240, 220) })
+		local lbl = texto(pl, "Quintal livre", nil, CORES.argila, Enum.NormalId.Front)
 		lbl.Name = "Dono"
-		part({ Parent = m, Size = Vector3.new(0.8, 6, 0.8), CFrame = origem * CFrame.new(-6, 3, -21), Color = Color3.fromRGB(90, 60, 40) })
-		part({ Parent = m, Size = Vector3.new(0.8, 6, 0.8), CFrame = origem * CFrame.new(6, 3, -21), Color = Color3.fromRGB(90, 60, 40) })
-		-- pedestais 4x4
+		part({ Parent = m, Size = Vector3.new(0.8, 9, 0.8), CFrame = origem * CFrame.new(-6, 4.5, -21), Color = Color3.fromRGB(90, 60, 40) })
+		part({ Parent = m, Size = Vector3.new(0.8, 9, 0.8), CFrame = origem * CFrame.new(6, 4.5, -21), Color = Color3.fromRGB(90, 60, 40) })
+		-- pedestais 4x4 (os 8 do fundo são os extras do gamepass)
 		local peds = Instance.new("Folder")
 		peds.Name = "Pedestais"
 		peds.Parent = m
@@ -308,203 +373,84 @@ local function quintais(pasta)
 				local ped = part({
 					Parent = peds, Name = "P" .. n,
 					Size = Vector3.new(5, 1.6, 5),
-					CFrame = origem * CFrame.new(-13.5 + col * 9, 1.4, -12 + linha * 8.5),
-					Color = if extra then Color3.fromRGB(170, 170, 170) else CORES.creme,
-					Material = Enum.Material.Marble,
+					CFrame = origem * CFrame.new(-13.5 + col * 9, 1.4, -10 + linha * 8.5),
+					Color = if extra then Color3.fromRGB(170, 170, 170) else Color3.fromRGB(150, 100, 60),
+					Material = Enum.Material.WoodPlanks,
 				})
 				ped:SetAttribute("Extra", extra)
 			end
 		end
-		-- ponto de spawn do dono dentro do quintal
-		local sp = part({ Parent = m, Name = "Entrada", Size = Vector3.new(4, 0.2, 4), CFrame = origem * CFrame.new(0, 0.7, -17), Transparency = 1, CanCollide = false })
+		local sp = part({ Parent = m, Name = "Entrada", Size = Vector3.new(4, 0.2, 4), CFrame = origem * CFrame.new(0, 0.7, -16), Transparency = 1, CanCollide = false })
 		sp:SetAttribute("Entrada", true)
 	end
+	-- cerca branca separando quintais da raia, com passagem em frente a cada portão
+	local xC = -42
+	local zTopo, zBase = 80, -300
+	local aberturas = {}
+	for i = 1, Mapa.QUINTAIS do
+		table.insert(aberturas, 52 - (i - 1) * 46)
+	end
+	local z = zTopo
+	for _, za in aberturas do
+		local fimSeg = za + 7
+		if z > fimSeg then
+			part({ Parent = pasta, Name = "CercaBranca", Size = Vector3.new(0.8, 3, z - fimSeg), CFrame = CFrame.new(xC, 1.5, (z + fimSeg) / 2), Color = Color3.fromRGB(250, 250, 250) })
+		end
+		z = za - 7
+	end
+	part({ Parent = pasta, Name = "CercaBranca", Size = Vector3.new(0.8, 3, z - zBase), CFrame = CFrame.new(xC, 1.5, (z + zBase) / 2), Color = Color3.fromRGB(250, 250, 250) })
 	return q
 end
 
 ----------------------------------------------------------------------
--- Loja de pás: "Casa de Material de Construção" com o Bitu vendedor
+-- Praça: loja de pás no terraço, venda, máquina, Robux, baú e telão
 ----------------------------------------------------------------------
-local function loja(pasta)
-	local cf = CFrame.new(-70, 0, 10) * CFrame.Angles(0, math.rad(-90), 0)
-	local m = Instance.new("Model")
-	m.Name = "Loja"
-	m.Parent = pasta
-	part({ Parent = m, Size = Vector3.new(30, 0.6, 18), CFrame = cf * CFrame.new(0, 0.3, 0), Color = Color3.fromRGB(200, 200, 200), Material = Enum.Material.Concrete })
-	part({ Parent = m, Size = Vector3.new(30, 12, 1), CFrame = cf * CFrame.new(0, 6, 9), Color = CORES.amarelo, Material = Enum.Material.Brick })
-	part({ Parent = m, Size = Vector3.new(1, 12, 18), CFrame = cf * CFrame.new(-15, 6, 0), Color = CORES.amarelo, Material = Enum.Material.Brick })
-	part({ Parent = m, Size = Vector3.new(1, 12, 18), CFrame = cf * CFrame.new(15, 6, 0), Color = CORES.amarelo, Material = Enum.Material.Brick })
-	part({ Parent = m, Size = Vector3.new(32, 1, 20), CFrame = cf * CFrame.new(0, 12.5, 0), Color = Color3.fromRGB(230, 60, 50) })
-	local letreiro = part({ Parent = m, Size = Vector3.new(30, 5, 1), CFrame = cf * CFrame.new(0, 15.5, -9), Color = Color3.fromRGB(230, 60, 50) })
-	texto(letreiro, "CASA DE MATERIAL DO BITU", nil, CORES.amarelo, Enum.NormalId.Front)
-	texto(letreiro, "CASA DE MATERIAL DO BITU", nil, CORES.amarelo, Enum.NormalId.Back)
-	-- balcão
-	local balcao = part({ Parent = m, Name = "Balcao", Size = Vector3.new(14, 3.5, 3), CFrame = cf * CFrame.new(0, 2.35, 2), Color = Color3.fromRGB(160, 110, 70), Material = Enum.Material.WoodPlanks })
-	-- pás expostas na parede
-	for i, pa in Config.Pas do
-		local x = -12 + (i - 1) * 3.4
-		part({ Parent = m, Size = Vector3.new(0.4, 5, 0.4), CFrame = cf * CFrame.new(x, 6.5, 8.2), Color = Color3.fromRGB(140, 100, 60) })
-		part({ Parent = m, Size = Vector3.new(1.6, 2, 0.3), CFrame = cf * CFrame.new(x, 3.8, 8.2), Color = pa.cor, Material = Enum.Material.Metal })
-	end
-	local bitu = Mapa.criarBitu(m, cf * CFrame.new(0, 3.5, 4.5), 0.9)
-	balao(m, bitu.PrimaryPart, "Bora trocar essa pá? 🛠️", 5)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "AbrirLoja"
-	prompt.ActionText = "Abrir loja"
-	prompt.ObjectText = "Pás"
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 14
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = balcao
-	return m
-end
+local function praca(pasta)
+	-- terraço da loja (x 8..48, z 26..70, altura 5) com rampa
+	part({ Parent = pasta, Name = "Terraco", Size = Vector3.new(40, 5, 44), CFrame = CFrame.new(28, 2.5, 48), Color = CORES.grama1, Material = Enum.Material.Grass })
+	local rampa = Instance.new("WedgePart")
+	rampa.Anchored = true
+	rampa.Size = Vector3.new(12, 5, 10)
+	rampa.CFrame = CFrame.new(20, 2.5, 21)
+	rampa.Color = Color3.fromRGB(180, 130, 80)
+	rampa.Material = Enum.Material.WoodPlanks
+	rampa.Parent = pasta
 
-----------------------------------------------------------------------
--- Zonas e portões
-----------------------------------------------------------------------
-local function zonas(pasta)
-	local portoes = Instance.new("Folder")
-	portoes.Name = "Portoes"
-	portoes.Parent = pasta
-	for i, zr in Mapa.ZONA_Z do
-		local tema = Config.Temas[i]
-		local cf = CFrame.new(0, 12, zr.z0 + 2) * CFrame.Angles(0, math.rad(180), 0)
-		local p = part({ Parent = pasta, Name = "PlacaZona", Size = Vector3.new(36, 6, 1), CFrame = cf, Color = tema.cor })
-		local l = texto(p, string.format("%s  •  %d a %dm", string.upper(tema.nome), tema.profMin, tema.profMax), nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
-		texto(p, string.format("%s  •  %d a %dm", string.upper(tema.nome), tema.profMin, tema.profMax), nil, Color3.new(1, 1, 1), Enum.NormalId.Back)
-		part({ Parent = pasta, Size = Vector3.new(1, 12, 1), CFrame = CFrame.new(-17, 6, zr.z0 + 2), Color = Color3.fromRGB(90, 60, 40) })
-		part({ Parent = pasta, Size = Vector3.new(1, 12, 1), CFrame = CFrame.new(17, 6, zr.z0 + 2), Color = Color3.fromRGB(90, 60, 40) })
-		if i > 1 then
-			local aviso = part({ Parent = pasta, Size = Vector3.new(30, 5, 0.6), CFrame = CFrame.new(0, 4, zr.z0 + 6), Color = Color3.fromRGB(40, 40, 40) })
-			texto(aviso, string.format("🔒 Pá com %dm para acertar daqui pra frente", tema.profMin), nil, Color3.fromRGB(255, 90, 90), Enum.NormalId.Front)
-			texto(aviso, string.format("🔒 Pá com %dm para acertar daqui pra frente", tema.profMin), nil, Color3.fromRGB(255, 90, 90), Enum.NormalId.Back)
-		end
-		local _ = l
-	end
-	local montes = Instance.new("Folder")
-	montes.Name = "Montes"
-	montes.Parent = workspace
-end
+	local loja = Instance.new("Model")
+	loja.Name = "Loja"
+	loja.Parent = pasta
+	local balcao = barraca(loja, CFrame.new(30, 5, 50), CORES.verde, "PÁS DO BITU")
+	balcao.Name = "Balcao"
+	local bitu = Mapa.criarBitu(loja, CFrame.new(30, 5, 54) * CFrame.Angles(0, 0, 0), 0.8)
+	balao(loja, bitu.PrimaryPart, "Bora trocar essa pá? 🛠️", 5)
+	prompt(balcao, "AbrirLoja", "Abrir loja", "Pás")
 
+	-- venda (vender memes), virada para -x
+	local venda = barraca(pasta, CFrame.new(30, 0, 8) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(230, 50, 50), "VENDA")
+	venda.Name = "BalcaoVenda"
+	prompt(venda, "AbrirVenda", "Vender memes", "Venda")
 
-----------------------------------------------------------------------
--- Mirante: escada até um lugar alto e uma passarela estreita (a "fila") de onde se arremessa a pá
-----------------------------------------------------------------------
-Mapa.MIRANTE = Config.Mirante
+	-- máquina de mutação
+	local maq = part({ Parent = pasta, Name = "Maquina", Size = Vector3.new(6, 9, 5), CFrame = CFrame.new(40, 4.5, -14), Color = Color3.fromRGB(40, 60, 200) })
+	part({ Parent = pasta, Name = "MaquinaTopo", Size = Vector3.new(4, 3, 4), CFrame = CFrame.new(40, 10.5, -14), Color = Color3.fromRGB(0, 200, 255), Material = Enum.Material.Neon })
+	texto(maq, "🎲 MUTAÇÃO", nil, CORES.amarelo, Enum.NormalId.Left)
+	prompt(maq, "AbrirMaquina", "Dados de mutação", "Máquina")
 
-local function mirante(pasta)
-	local M = Mapa.MIRANTE
-	local m = Instance.new("Model")
-	m.Name = "Mirante"
-	m.Parent = pasta
-	local madeira = Color3.fromRGB(170, 115, 70)
-	local madeiraEsc = Color3.fromRGB(120, 80, 50)
-	-- escada: 28 degraus de 1 stud, de z=14 até z=-14
-	for i = 0, M.altura - 1 do
-		part({ Parent = m, Name = "Degrau", Size = Vector3.new(12, 1, 1.05), CFrame = CFrame.new(0, i + 0.5, 14 - i - 0.5), Color = if i % 2 == 0 then madeira else madeiraEsc, Material = Enum.Material.WoodPlanks })
-		-- corrimão
-		for _, x in { -6.3, 6.3 } do
-			part({ Parent = m, Name = "Corrimao", Size = Vector3.new(0.5, 3, 1.05), CFrame = CFrame.new(x, i + 2, 14 - i - 0.5), Color = CORES.argila })
-		end
-	end
-	-- pilares sob a escada
-	for _, z in { 7, 0, -7 } do
-		local h = 14 - z
-		part({ Parent = m, Name = "Pilar", Size = Vector3.new(1.5, h, 1.5), CFrame = CFrame.new(-5, h / 2, z), Color = madeiraEsc })
-		part({ Parent = m, Name = "Pilar", Size = Vector3.new(1.5, h, 1.5), CFrame = CFrame.new(5, h / 2, z), Color = madeiraEsc })
-	end
-	-- plataforma no topo
-	local y = M.altura
-	part({ Parent = m, Name = "Plataforma", Size = Vector3.new(20, 1, 10), CFrame = CFrame.new(0, y - 0.5, -19), Color = madeira, Material = Enum.Material.WoodPlanks })
-	for _, x in { -9, 9 } do
-		for _, z in { -15, -23 } do
-			part({ Parent = m, Name = "Pilar", Size = Vector3.new(2, y, 2), CFrame = CFrame.new(x, y / 2, z), Color = madeiraEsc })
-		end
-	end
-	-- passarela estreita (a fila)
-	part({ Parent = m, Name = "Passarela", Size = Vector3.new(6, 1, 20), CFrame = CFrame.new(0, y - 0.5, -34), Color = CORES.amarelo, Material = Enum.Material.WoodPlanks })
-	for _, z in { -29, -39 } do
-		part({ Parent = m, Name = "Pilar", Size = Vector3.new(1.5, y, 1.5), CFrame = CFrame.new(0, y / 2, z), Color = madeiraEsc })
-	end
-	-- guarda-corpo (com parede invisível alta para ninguém pular no campo)
-	local function grade(cf, size)
-		part({ Parent = m, Name = "GuardaCorpo", Size = size, CFrame = cf, Color = BRANCO_GRADE, Material = Enum.Material.SmoothPlastic })
-		part({ Parent = m, Name = "Invisivel", Size = Vector3.new(size.X, 14, size.Z), CFrame = cf * CFrame.new(0, 7, 0), Transparency = 1 })
-	end
-	grade(CFrame.new(-3.25, y + 1.5, -34), Vector3.new(0.5, 3, 20))
-	grade(CFrame.new(3.25, y + 1.5, -34), Vector3.new(0.5, 3, 20))
-	grade(CFrame.new(0, y + 1.5, -44.25), Vector3.new(7, 3, 0.5))
-	grade(CFrame.new(-6.5, y + 1.5, -24.25), Vector3.new(7, 3, 0.5))
-	grade(CFrame.new(6.5, y + 1.5, -24.25), Vector3.new(7, 3, 0.5))
-	grade(CFrame.new(-10.25, y + 1.5, -19), Vector3.new(0.5, 3, 10))
-	grade(CFrame.new(10.25, y + 1.5, -19), Vector3.new(0.5, 3, 10))
-	-- setas amarelas no chão levando até a escada
-	for i = 0, 3 do
-		local seta = part({ Parent = m, Name = "Seta", Size = Vector3.new(3, 0.2, 3), CFrame = CFrame.new(0, 0.11, 26 - i * 3) * CFrame.Angles(0, math.rad(45), 0), Color = CORES.amarelo, Material = Enum.Material.Neon, CanCollide = false })
-		seta.Transparency = 0.2
-	end
-	-- placa no topo
-	local placa = part({ Parent = m, Name = "PlacaMirante", Size = Vector3.new(14, 3, 0.5), CFrame = CFrame.new(0, y + 6, -14), Color = CORES.argila })
-	texto(placa, "⛏️ ARREMESSE A PÁ DAQUI!", nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
-	texto(placa, "⛏️ ARREMESSE A PÁ DAQUI!", nil, Color3.new(1, 1, 1), Enum.NormalId.Back)
-	part({ Parent = m, Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(-6, y + 3, -14), Color = Color3.fromRGB(90, 60, 40) })
-	part({ Parent = m, Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(6, y + 3, -14), Color = Color3.fromRGB(90, 60, 40) })
-
-	-- cerca no chão: o campo é só para a pá
-	part({ Parent = pasta, Name = "CercaCampo", Size = Vector3.new(Mapa.LARGURA + 24, 4, 1), CFrame = CFrame.new(0, 2, M.cercaZ), Color = Color3.fromRGB(255, 255, 255), Material = Enum.Material.WoodPlanks })
-	part({ Parent = pasta, Name = "CercaInvisivel", Size = Vector3.new(Mapa.LARGURA + 24, 24, 1), CFrame = CFrame.new(0, 12, M.cercaZ), Transparency = 1 })
-end
-
-----------------------------------------------------------------------
-function Mapa.construir()
-	iluminacao()
-	local pasta = Instance.new("Folder")
-	pasta.Name = "Mapa"
-	pasta.Parent = workspace
-
-	-- some com o baseplate/spawn do place vazio, se existir
-	for _, c in workspace:GetChildren() do
-		if c.Name == "Baseplate" then c:Destroy() end
-	end
-
-	chao(pasta)
-
-	local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
-	if not spawn then
-		spawn = Instance.new("SpawnLocation")
-		spawn.Parent = workspace
-	end
-	spawn.Anchored = true
-	spawn.Size = Vector3.new(14, 1, 14)
-	spawn.CFrame = CFrame.new(0, 0.5, 30)
-	spawn.Color = CORES.amarelo
-	spawn.Material = Enum.Material.Neon
-	spawn.Duration = 0
-	spawn.Neutral = true
-	local decal = spawn:FindFirstChildOfClass("Decal")
-	if decal then decal:Destroy() end
-
-	-- Bitu guia no spawn
-	local bitu = Mapa.criarBitu(pasta, CFrame.new(10, 1, 22) * CFrame.Angles(0, math.rad(200), 0), 1.2)
-	bitu.Name = "BituGuia"
-	balao(pasta, bitu.PrimaryPart, "Oi! Eu sou o Bitu 🤖 Bora desenterrar meme!", 6)
+	-- barraca de Robux
+	local robux = barraca(pasta, CFrame.new(-30, 0, 30) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(170, 80, 220), "SORTE")
+	robux.Name = "BalcaoRobux"
+	prompt(robux, "AbrirRobux", "Pás da Sorte", "Loja")
 
 	-- baú grátis do Bitu
 	local bau = Instance.new("Model")
 	bau.Name = "BauGratis"
 	bau.Parent = pasta
-	local caixa = part({ Parent = bau, Name = "Caixa", Size = Vector3.new(5, 3.5, 3.5), CFrame = CFrame.new(-16, 1.75, 22), Color = Color3.fromRGB(160, 100, 50), Material = Enum.Material.WoodPlanks })
-	part({ Parent = bau, Name = "Tampa", Size = Vector3.new(5.2, 1, 3.7), CFrame = CFrame.new(-16, 4, 22), Color = CORES.argila })
-	part({ Parent = bau, Name = "Fecho", Size = Vector3.new(1, 1, 0.3), CFrame = CFrame.new(-16, 3.3, 20.2), Color = CORES.amarelo, Material = Enum.Material.Neon })
+	local caixa = part({ Parent = bau, Name = "Caixa", Size = Vector3.new(5, 3.5, 3.5), CFrame = CFrame.new(44, 1.75, -2), Color = Color3.fromRGB(160, 100, 50), Material = Enum.Material.WoodPlanks })
+	part({ Parent = bau, Name = "Tampa", Size = Vector3.new(5.2, 1, 3.7), CFrame = CFrame.new(44, 4, -2), Color = CORES.argila })
+	part({ Parent = bau, Name = "Fecho", Size = Vector3.new(0.3, 1, 1), CFrame = CFrame.new(41.4, 3.3, -2), Color = CORES.amarelo, Material = Enum.Material.Neon })
 	bau.PrimaryPart = caixa
-	local bp = Instance.new("ProximityPrompt")
-	bp.Name = "PegarBau"
-	bp.ActionText = "Pegar presente"
-	bp.ObjectText = "Baú grátis"
+	local bp = prompt(caixa, "PegarBau", "Pegar presente", "Baú grátis")
 	bp.HoldDuration = 0.4
-	bp.MaxActivationDistance = 12
-	bp.RequiresLineOfSight = false
-	bp.Parent = caixa
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Contador"
 	bb.Size = UDim2.fromOffset(200, 60)
@@ -522,15 +468,15 @@ function Mapa.construir()
 	bl.Text = "GRÁTIS!"
 	bl.Parent = bb
 
-	-- placar
-	local placar = part({ Parent = pasta, Name = "Placar", Size = Vector3.new(22, 16, 1), CFrame = CFrame.new(40, 10, 40) * CFrame.Angles(0, math.rad(20), 0), Color = Color3.fromRGB(30, 30, 50) })
+	-- telão (placar) no paredão, de frente para a praça
+	local telao = part({ Parent = pasta, Name = "Placar", Size = Vector3.new(1, 16, 26), CFrame = CFrame.new(47, 18, 52), Color = Color3.fromRGB(30, 30, 50) })
 	local sg = Instance.new("SurfaceGui")
 	sg.Name = "Tela"
-	sg.Face = Enum.NormalId.Front
+	sg.Face = Enum.NormalId.Left
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	sg.PixelsPerStud = 25
 	sg.LightInfluence = 0
-	sg.Parent = placar
+	sg.Parent = telao
 	local lista = Instance.new("TextLabel")
 	lista.Name = "Lista"
 	lista.Size = UDim2.fromScale(1, 1)
@@ -539,24 +485,81 @@ function Mapa.construir()
 	lista.TextColor3 = Color3.new(1, 1, 1)
 	lista.TextSize = 34
 	lista.TextYAlignment = Enum.TextYAlignment.Top
-	lista.Text = "🏆 MAIS RICOS\n..."
+	lista.Text = "🏆 MAIS RENDA\n..."
 	lista.Parent = sg
-	part({ Parent = pasta, Size = Vector3.new(1, 18, 1), CFrame = CFrame.new(40, 9, 41), Color = Color3.fromRGB(90, 60, 40) })
+end
+
+----------------------------------------------------------------------
+-- Zonas na raia: arcos com nome e faixa de profundidade, setas amarelas no meio
+----------------------------------------------------------------------
+local function zonas(pasta)
+	for i, zr in Mapa.ZONA_Z do
+		local tema = Config.Temas[i]
+		local txt = string.format("%s  •  %d a %dm", string.upper(tema.nome), tema.profMin, tema.profMax)
+		local p = part({ Parent = pasta, Name = "PlacaZona", Size = Vector3.new(30, 5, 1), CFrame = CFrame.new(-22, 12, zr.z0 - 1), Color = tema.cor })
+		texto(p, txt, nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
+		texto(p, txt, nil, Color3.new(1, 1, 1), Enum.NormalId.Back)
+		part({ Parent = pasta, Size = Vector3.new(1, 14, 1), CFrame = CFrame.new(-22, 7, zr.z0 - 1), Color = Color3.fromRGB(90, 60, 40) })
+	end
+	-- setas amarelas no chão, do spawn até o fim da raia
+	for z = 30, -290, -14 do
+		for _, lado in { -1, 1 } do
+			part({ Parent = pasta, Name = "Seta", Size = Vector3.new(0.6, 0.15, 3), CFrame = CFrame.new(lado * 1, 0.08, z) * CFrame.Angles(0, math.rad(35 * lado), 0), Color = CORES.amarelo, Material = Enum.Material.Neon, CanCollide = false })
+		end
+	end
+	local montes = Instance.new("Folder")
+	montes.Name = "Montes"
+	montes.Parent = workspace
+end
+
+----------------------------------------------------------------------
+function Mapa.construir()
+	iluminacao()
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Mapa"
+	pasta.Parent = workspace
+
+	for _, c in workspace:GetChildren() do
+		if c.Name == "Baseplate" then c:Destroy() end
+	end
+
+	chao(pasta)
+	paredao(pasta)
+
+	local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
+	if not spawn then
+		spawn = Instance.new("SpawnLocation")
+		spawn.Parent = workspace
+	end
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(12, 1, 12)
+	spawn.CFrame = CFrame.new(Mapa.SPAWN + Vector3.new(0, 0.5, 0))
+	spawn.Color = CORES.amarelo
+	spawn.Material = Enum.Material.Neon
+	spawn.Duration = 0
+	spawn.Neutral = true
+	local decal = spawn:FindFirstChildOfClass("Decal")
+	if decal then decal:Destroy() end
+
+	-- Bitu guia na frente do spawn, olhando para o jogador
+	local bitu = Mapa.criarBitu(pasta, CFrame.new(-2, 1, 38) * CFrame.Angles(0, math.rad(160), 0), 1.2)
+	bitu.Name = "BituGuia"
+	balao(pasta, bitu.PrimaryPart, "Oi! Eu sou o Bitu 🤖 Joga a pá nos montes!", 6)
 
 	quintais(pasta)
-	loja(pasta)
+	praca(pasta)
 	zonas(pasta)
-	mirante(pasta)
 
 	-- decoração brasileira
-	bandeirinhas(pasta, Vector3.new(-30, 12, 0), Vector3.new(30, 12, 0))
-	bandeirinhas(pasta, Vector3.new(-30, 12, 0), Vector3.new(-30, 12, 55))
-	bandeirinhas(pasta, Vector3.new(30, 12, 0), Vector3.new(30, 12, 55))
-	orelhao(pasta, Vector3.new(24, 0, 12))
-	orelhao(pasta, Vector3.new(-110, 0, 40))
-	barraca(pasta, CFrame.new(60, 0, 5) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(0, 150, 255), "PASTEL")
-	barraca(pasta, CFrame.new(60, 0, 25) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(255, 80, 80), "CALDO DE CANA")
-	barraca(pasta, CFrame.new(110, 0, 20) * CFrame.Angles(0, math.rad(90), 0), CORES.verde, "AÇAÍ")
+	bandeirinhas(pasta, Vector3.new(-38, 13, 72), Vector3.new(6, 13, 72))
+	bandeirinhas(pasta, Vector3.new(-38, 13, 72), Vector3.new(-38, 13, 4))
+	orelhao(pasta, Vector3.new(-36, 0, -4))
+	for _, pos in { Vector3.new(-36, 0, -60), Vector3.new(36, 0, -130), Vector3.new(-36, 0, -230), Vector3.new(-60, 0, -330), Vector3.new(30, 0, -340) } do
+		part({ Parent = pasta, Name = "Coqueiro", Size = Vector3.new(1.4, 14, 1.4), CFrame = CFrame.new(pos + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(8)), Color = Color3.fromRGB(140, 100, 60) })
+		for k = 0, 3 do
+			part({ Parent = pasta, Name = "Folha", Size = Vector3.new(8, 0.4, 2), CFrame = CFrame.new(pos + Vector3.new(0, 14, 0)) * CFrame.Angles(0, math.rad(k * 90), math.rad(-20)) * CFrame.new(3.5, 0, 0), Color = Color3.fromRGB(40, 170, 60), CanCollide = false })
+		end
+	end
 
 	return pasta
 end

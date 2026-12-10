@@ -136,13 +136,8 @@ Config.BonusTemaCompleto = 0.10    -- +10% de dinheiro por tema completo na Meme
 Config.TempoCavar = 0.9            -- segundos de animação antes de revelar
 Config.DistanciaCavar = 14         -- (não usado no arremesso)
 
--- Mirante: lugar alto com a passarela estreita de onde se arremessa a pá
-Config.Mirante = {
-	altura = 28,
-	xMin = -10, xMax = 10, zMin = -44, zMax = -14,
-	ponta = Vector3.new(0, 28, -44),
-	cercaZ = -36,
-}
+-- Raia: de onde vale arremessar (praça + raia, x de -45 a 47)
+Config.Raia = { xMin = -45, xMax = 47 }
 Config.MontesPorZona = 14
 Config.RespawnMonte = 6            -- segundos
 
@@ -164,7 +159,7 @@ Config.Codigos = {
 Config.Gamepasses = {
 	DinheiroX2    = { id = 0, nome = "x2 Dinheiro",       preco = 199, desc = "Todo $/s em dobro, para sempre." },
 	ProfundidadeX2 = { id = 0, nome = "x2 Profundidade",  preco = 249, desc = "Sua pá cava o dobro de fundo." },
-	CavarAuto     = { id = 0, nome = "Arremesso Automático", preco = 149, desc = "No mirante, a pá vai sozinha no melhor monte." },
+	CavarAuto     = { id = 0, nome = "Arremesso Automático", preco = 149, desc = "A pá vai sozinha no melhor monte que você alcança." },
 	MaisPedestais = { id = 0, nome = "+8 Pedestais",      preco = 99,  desc = "Mais 8 memes rendendo no quintal." },
 }
 
