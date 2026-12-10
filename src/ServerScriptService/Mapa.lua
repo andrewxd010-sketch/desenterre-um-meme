@@ -518,7 +518,7 @@ end
 -- Visual do Blender: carrega o modelo, acerta escala/giro e esconde as peças simples
 -- (elas continuam invisíveis para dar a colisão e segurar placas, prompts e quintais)
 ----------------------------------------------------------------------
-local MANTER_VISIVEL = { Placar = true, PlacaDono = true, PlacaZona = true, FaixaLancar = true, PisoBeira = true }
+local MANTER_VISIVEL = { Placar = true, PlacaDono = true, PlacaZona = true }
 
 local function visualBlender(pasta)
 	local id = Config.MapaModeloId
