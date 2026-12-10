@@ -1,6 +1,6 @@
 # Desenterre um Meme (Roblox)
 
-Jogo de cavar memes brasileiros. Você cava montes de terra brilhando com a sua pá; quanto mais fundo,
+Jogo de desenterrar memes brasileiros. Do alto do mirante você arremessa a sua pá nos montes de terra brilhando; quanto mais longe (e fundo),
 mais raro o meme. Cada meme vai para o seu **quintal** e rende **$ por segundo**. Com o dinheiro você
 compra pás melhores (preço exponencial) e libera áreas novas.
 
@@ -12,14 +12,14 @@ Design: [princípios de arte, economia e monetização](https://claude.ai/artifa
 |---|---|
 | Mapa gerado por código: chão em xadrez, spawn, 8 quintais com 16 pedestais, Casa de Material do Bitu, 3 zonas com portões, bandeirinhas, orelhão, barracas de feira, placar | `src/ServerScriptService/Mapa.lua` |
 | Bitu (robô creme com detalhes de argila) como guia no spawn e vendedor na loja | `Mapa.criarBitu` |
-| Cavar: botão CAVAR (ou tecla E), "Fundo demais!", montes com a profundidade em verde/vermelho | cliente + servidor |
+| Arremesso: o jogador sobe no mirante (lugar alto com passarela estreita), mira num monte e aperta ARREMESSAR (ou E / clique); a pá voa em arco e desenterra o meme. Mais longe = mais fundo = mais raro; "Longe demais!" se a pá não alcança | cliente + servidor |
 | Sorteio em 3 camadas: meme (por raridade), modificador (Normal, Remasterizado 1 em 12, HD 4K 1 em 30) e mutação (Dourado, Arco-íris, Bugado) | `Servidor.server.lua > sortear` |
 | Revelação em escada com dado de sorte, "[1 em N]", VIRALIZOU! e LENDA DA INTERNET!, botão de pular | `Cliente.client.lua > revelar` |
 | Quintal com $/s, vender meme, vender comuns, inventário de 60 | servidor + janela "Memes" |
 | Memedex com "???" e +10% de dinheiro por tema completo | janela "Memedex" |
 | 8 pás de $0 a $5B | `MemeConfig.Pas` |
 | Baú grátis do Bitu a cada 10 min, códigos (`BITU`, `MEMEBR`, `DESENTERRA`), Chuva de Memes a cada 15 min (sorte x3) | servidor |
-| Robux: Pás da Sorte (1/3/10/25), Dados de Mutação, passes x2 Dinheiro, x2 Profundidade, Cavar Automático, +8 Pedestais | `MemeConfig` (IDs) |
+| Robux: Pás da Sorte (1/3/10/25), Dados de Mutação, passes x2 Dinheiro, x2 Profundidade, Arremesso Automático, +8 Pedestais | `MemeConfig` (IDs) |
 | Dados salvos no DataStore (`DesenterreUmMeme_v1`) | servidor |
 
 Tudo de balanceamento (memes, raridades, preços, chances) fica em `src/ReplicatedStorage/MemeConfig.lua`.
@@ -29,7 +29,7 @@ Tudo de balanceamento (memes, raridades, preços, chances) fica em `src/Replicat
 Os botões de Robux aparecem como "Em breve" enquanto o ID for `0`. Para ativar:
 
 1. Em create.roblox.com > seu jogo > **Monetização**, crie os Passes (x2 Dinheiro, x2 Profundidade,
-   Cavar Automático, +8 Pedestais) e os Produtos de desenvolvedor (Pás da Sorte x1, x3, x10, x25 e
+   Arremesso Automático, +8 Pedestais) e os Produtos de desenvolvedor (Pás da Sorte x1, x3, x10, x25 e
    Dados de Mutação x3, x10, x30).
 2. Cole cada ID no lugar do `0` em `MemeConfig.lua` (`Config.Gamepasses`, `Config.ProdutosSorte`,
    `Config.ProdutosMutacao`) e faça push.

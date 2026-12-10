@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage:WaitForChild("MemeConfig"))
 
 local Mapa = {}
 
+local BRANCO_GRADE = Color3.fromRGB(250, 250, 250)
 local CORES = {
 	grama1 = Color3.fromRGB(120, 220, 60),
 	grama2 = Color3.fromRGB(100, 200, 50),
@@ -374,24 +375,84 @@ local function zonas(pasta)
 		part({ Parent = pasta, Size = Vector3.new(1, 12, 1), CFrame = CFrame.new(-17, 6, zr.z0 + 2), Color = Color3.fromRGB(90, 60, 40) })
 		part({ Parent = pasta, Size = Vector3.new(1, 12, 1), CFrame = CFrame.new(17, 6, zr.z0 + 2), Color = Color3.fromRGB(90, 60, 40) })
 		if i > 1 then
-			-- portão: só passa quem tem profundidade suficiente (o cliente libera a colisão)
-			local portao = part({
-				Parent = portoes, Name = "Portao" .. tema.id,
-				Size = Vector3.new(Mapa.LARGURA + 24, 20, 2),
-				CFrame = CFrame.new(0, 10, zr.z0 + 4),
-				Color = tema.cor, Transparency = 0.6, Material = Enum.Material.ForceField,
-			})
-			portao:SetAttribute("ProfMin", tema.profMin)
-			portao:SetAttribute("Tema", tema.id)
-			local aviso = part({ Parent = pasta, Size = Vector3.new(30, 5, 0.6), CFrame = CFrame.new(0, 4, zr.z0 + 6) * CFrame.Angles(0, math.rad(180), 0), Color = Color3.fromRGB(40, 40, 40) })
-			texto(aviso, string.format("🔒 Precisa de pá com %dm", tema.profMin), nil, Color3.fromRGB(255, 90, 90), Enum.NormalId.Front)
-			texto(aviso, string.format("🔒 Precisa de pá com %dm", tema.profMin), nil, Color3.fromRGB(255, 90, 90), Enum.NormalId.Back)
+			local aviso = part({ Parent = pasta, Size = Vector3.new(30, 5, 0.6), CFrame = CFrame.new(0, 4, zr.z0 + 6), Color = Color3.fromRGB(40, 40, 40) })
+			texto(aviso, string.format("🔒 Pá com %dm para acertar daqui pra frente", tema.profMin), nil, Color3.fromRGB(255, 90, 90), Enum.NormalId.Front)
+			texto(aviso, string.format("🔒 Pá com %dm para acertar daqui pra frente", tema.profMin), nil, Color3.fromRGB(255, 90, 90), Enum.NormalId.Back)
 		end
 		local _ = l
 	end
 	local montes = Instance.new("Folder")
 	montes.Name = "Montes"
 	montes.Parent = workspace
+end
+
+
+----------------------------------------------------------------------
+-- Mirante: escada até um lugar alto e uma passarela estreita (a "fila") de onde se arremessa a pá
+----------------------------------------------------------------------
+Mapa.MIRANTE = Config.Mirante
+
+local function mirante(pasta)
+	local M = Mapa.MIRANTE
+	local m = Instance.new("Model")
+	m.Name = "Mirante"
+	m.Parent = pasta
+	local madeira = Color3.fromRGB(170, 115, 70)
+	local madeiraEsc = Color3.fromRGB(120, 80, 50)
+	-- escada: 28 degraus de 1 stud, de z=14 até z=-14
+	for i = 0, M.altura - 1 do
+		part({ Parent = m, Name = "Degrau", Size = Vector3.new(12, 1, 1.05), CFrame = CFrame.new(0, i + 0.5, 14 - i - 0.5), Color = if i % 2 == 0 then madeira else madeiraEsc, Material = Enum.Material.WoodPlanks })
+		-- corrimão
+		for _, x in { -6.3, 6.3 } do
+			part({ Parent = m, Name = "Corrimao", Size = Vector3.new(0.5, 3, 1.05), CFrame = CFrame.new(x, i + 2, 14 - i - 0.5), Color = CORES.argila })
+		end
+	end
+	-- pilares sob a escada
+	for _, z in { 7, 0, -7 } do
+		local h = 14 - z
+		part({ Parent = m, Name = "Pilar", Size = Vector3.new(1.5, h, 1.5), CFrame = CFrame.new(-5, h / 2, z), Color = madeiraEsc })
+		part({ Parent = m, Name = "Pilar", Size = Vector3.new(1.5, h, 1.5), CFrame = CFrame.new(5, h / 2, z), Color = madeiraEsc })
+	end
+	-- plataforma no topo
+	local y = M.altura
+	part({ Parent = m, Name = "Plataforma", Size = Vector3.new(20, 1, 10), CFrame = CFrame.new(0, y - 0.5, -19), Color = madeira, Material = Enum.Material.WoodPlanks })
+	for _, x in { -9, 9 } do
+		for _, z in { -15, -23 } do
+			part({ Parent = m, Name = "Pilar", Size = Vector3.new(2, y, 2), CFrame = CFrame.new(x, y / 2, z), Color = madeiraEsc })
+		end
+	end
+	-- passarela estreita (a fila)
+	part({ Parent = m, Name = "Passarela", Size = Vector3.new(6, 1, 20), CFrame = CFrame.new(0, y - 0.5, -34), Color = CORES.amarelo, Material = Enum.Material.WoodPlanks })
+	for _, z in { -29, -39 } do
+		part({ Parent = m, Name = "Pilar", Size = Vector3.new(1.5, y, 1.5), CFrame = CFrame.new(0, y / 2, z), Color = madeiraEsc })
+	end
+	-- guarda-corpo (com parede invisível alta para ninguém pular no campo)
+	local function grade(cf, size)
+		part({ Parent = m, Name = "GuardaCorpo", Size = size, CFrame = cf, Color = BRANCO_GRADE, Material = Enum.Material.SmoothPlastic })
+		part({ Parent = m, Name = "Invisivel", Size = Vector3.new(size.X, 14, size.Z), CFrame = cf * CFrame.new(0, 7, 0), Transparency = 1 })
+	end
+	grade(CFrame.new(-3.25, y + 1.5, -34), Vector3.new(0.5, 3, 20))
+	grade(CFrame.new(3.25, y + 1.5, -34), Vector3.new(0.5, 3, 20))
+	grade(CFrame.new(0, y + 1.5, -44.25), Vector3.new(7, 3, 0.5))
+	grade(CFrame.new(-6.5, y + 1.5, -24.25), Vector3.new(7, 3, 0.5))
+	grade(CFrame.new(6.5, y + 1.5, -24.25), Vector3.new(7, 3, 0.5))
+	grade(CFrame.new(-10.25, y + 1.5, -19), Vector3.new(0.5, 3, 10))
+	grade(CFrame.new(10.25, y + 1.5, -19), Vector3.new(0.5, 3, 10))
+	-- setas amarelas no chão levando até a escada
+	for i = 0, 3 do
+		local seta = part({ Parent = m, Name = "Seta", Size = Vector3.new(3, 0.2, 3), CFrame = CFrame.new(0, 0.11, 26 - i * 3) * CFrame.Angles(0, math.rad(45), 0), Color = CORES.amarelo, Material = Enum.Material.Neon, CanCollide = false })
+		seta.Transparency = 0.2
+	end
+	-- placa no topo
+	local placa = part({ Parent = m, Name = "PlacaMirante", Size = Vector3.new(14, 3, 0.5), CFrame = CFrame.new(0, y + 6, -14), Color = CORES.argila })
+	texto(placa, "⛏️ ARREMESSE A PÁ DAQUI!", nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
+	texto(placa, "⛏️ ARREMESSE A PÁ DAQUI!", nil, Color3.new(1, 1, 1), Enum.NormalId.Back)
+	part({ Parent = m, Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(-6, y + 3, -14), Color = Color3.fromRGB(90, 60, 40) })
+	part({ Parent = m, Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(6, y + 3, -14), Color = Color3.fromRGB(90, 60, 40) })
+
+	-- cerca no chão: o campo é só para a pá
+	part({ Parent = pasta, Name = "CercaCampo", Size = Vector3.new(Mapa.LARGURA + 24, 4, 1), CFrame = CFrame.new(0, 2, M.cercaZ), Color = Color3.fromRGB(255, 255, 255), Material = Enum.Material.WoodPlanks })
+	part({ Parent = pasta, Name = "CercaInvisivel", Size = Vector3.new(Mapa.LARGURA + 24, 24, 1), CFrame = CFrame.new(0, 12, M.cercaZ), Transparency = 1 })
 end
 
 ----------------------------------------------------------------------
@@ -485,6 +546,7 @@ function Mapa.construir()
 	quintais(pasta)
 	loja(pasta)
 	zonas(pasta)
+	mirante(pasta)
 
 	-- decoração brasileira
 	bandeirinhas(pasta, Vector3.new(-30, 12, 0), Vector3.new(30, 12, 0))
