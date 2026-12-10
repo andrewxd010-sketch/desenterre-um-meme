@@ -490,7 +490,7 @@ local function praca(pasta)
 	bp.HoldDuration = 0.4
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Contador"
-	bb.Size = UDim2.fromOffset(200, 60)
+	bb.Size = UDim2.new(7, 0, 2, 0)
 	bb.StudsOffset = Vector3.new(0, 4.5, 0)
 	bb.MaxDistance = 90
 	bb.Parent = caixa
