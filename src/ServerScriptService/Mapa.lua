@@ -456,7 +456,7 @@ local function praca(pasta)
 	local loja = Instance.new("Model")
 	loja.Name = "Loja"
 	loja.Parent = pasta
-	local centro = Vector3.new(0, Y, 85) -- todas as lojas olham para o centro da base
+	local centro = Vector3.new(0, Y, 53) -- todas as lojas olham para o centro da base
 	local function olhando(x, z) return CFrame.lookAt(Vector3.new(x, Y, z), centro) end
 	local cfLoja = olhando(-90, 18)
 	local balcao = barraca(loja, cfLoja, CORES.verde, "PÁS DO BITU")
