@@ -456,25 +456,27 @@ local function praca(pasta)
 	local loja = Instance.new("Model")
 	loja.Name = "Loja"
 	loja.Parent = pasta
-	local cfLoja = CFrame.new(-90, Y, 18) * CFrame.Angles(0, math.rad(-90), 0)
+	local centro = Vector3.new(0, Y, 85) -- todas as lojas olham para o centro da base
+	local function olhando(x, z) return CFrame.lookAt(Vector3.new(x, Y, z), centro) end
+	local cfLoja = olhando(-90, 18)
 	local balcao = barraca(loja, cfLoja, CORES.verde, "PÁS DO BITU")
 	balcao.Name = "Balcao"
 	local bitu = Mapa.criarBitu(loja, cfLoja * CFrame.new(0, 0, 4), 0.8)
 	balao(loja, bitu.PrimaryPart, "Bora trocar essa pá? 🛠️", 5)
 	prompt(balcao, "AbrirLoja", "Abrir loja", "Pás")
 
-	local venda = barraca(pasta, CFrame.new(90, Y, 18) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(230, 50, 50), "VENDA")
+	local venda = barraca(pasta, olhando(90, 18), Color3.fromRGB(230, 50, 50), "VENDA")
 	venda.Name = "BalcaoVenda"
 	prompt(venda, "AbrirVenda", "Vender memes", "Venda")
 
-	local robux = barraca(pasta, CFrame.new(-90, Y, 88) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(170, 80, 220), "SORTE")
+	local robux = barraca(pasta, olhando(-90, 88), Color3.fromRGB(170, 80, 220), "SORTE")
 	robux.Name = "BalcaoRobux"
 	prompt(robux, "AbrirRobux", "Pás da Sorte", "Loja")
 
-	local maq = part({ Parent = pasta, Name = "Maquina", Size = Vector3.new(6, 9, 5), CFrame = CFrame.new(94, Y + 4.5, 88), Color = Color3.fromRGB(40, 60, 200) })
+	local maq = part({ Parent = pasta, Name = "Maquina", Size = Vector3.new(6, 9, 5), CFrame = olhando(94, 88) * CFrame.new(0, 4.5, 0), Color = Color3.fromRGB(40, 60, 200) })
 	part({ Parent = pasta, Name = "MaquinaTopo", Size = Vector3.new(4, 3, 4), CFrame = CFrame.new(94, Y + 10.5, 88), Color = Color3.fromRGB(0, 200, 255), Material = Enum.Material.Neon })
-	texto(maq, "🎲 MUTAÇÃO", nil, CORES.amarelo, Enum.NormalId.Left)
-	part({ Parent = pasta, Name = "CirculoMaquina", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 8, 8), CFrame = CFrame.new(84, Y + 0.1, 88) * CFrame.Angles(0, 0, math.rad(90)), Color = CORES.amarelo, Material = Enum.Material.Neon, CanCollide = false, Transparency = 0.4 })
+	texto(maq, "🎲 MUTAÇÃO", nil, CORES.amarelo, Enum.NormalId.Front)
+	part({ Parent = pasta, Name = "CirculoMaquina", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 8, 8), CFrame = (olhando(94, 88) * CFrame.new(0, 0.1, -10)) * CFrame.Angles(0, 0, math.rad(90)), Color = CORES.amarelo, Material = Enum.Material.Neon, CanCollide = false, Transparency = 0.4 })
 	prompt(maq, "AbrirMaquina", "Dados de mutação", "Máquina")
 
 	local bau = Instance.new("Model")
