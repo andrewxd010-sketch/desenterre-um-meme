@@ -6,7 +6,7 @@ name: Subir modelo
 on:
   push:
     branches: [main]
-    paths: ["modelos/**.fbx"]
+    paths: ["modelos/**.fbx", ".github/workflows/subir-modelo.yml"]
   workflow_dispatch:
     inputs:
       arquivo:
@@ -30,11 +30,19 @@ jobs:
         run: |
           set -u
           if [ -n "${ARQUIVO:-}" ]; then lista="$ARQUIVO"; else
-            lista=$(git diff --name-only HEAD~1 HEAD -- 'modelos/**.fbx' || true)
+            lista=$(git diff --name-only HEAD~1 HEAD -- "modelos/**.fbx" || true); [ -z "$lista" ] && lista="modelos/mapa/Mapa_Desenterre.fbx"
           fi
           : > ids.txt
           dono=$(curl -sS "https://games.roblox.com/v1/games?universeIds=${UNIVERSE_ID}")
           tipo=$(echo "$dono" | jq -r '.data[0].creator.type'); id=$(echo "$dono" | jq -r '.data[0].creator.id')
+          if [ -z "$id" ] || [ "$id" = "0" ] || [ "$id" = "null" ]; then
+            # jogo privado: pega o dono pela Open Cloud
+            curl -sS -o uni.json "https://apis.roblox.com/cloud/v2/universes/${UNIVERSE_ID}" -H "x-api-key: $ROBLOX_API_KEY"
+            echo "::notice::universe: $(head -c 300 uni.json | tr -d '\n')"
+            u=$(jq -r '.user // empty' uni.json); g=$(jq -r '.group // empty' uni.json)
+            if [ -n "$g" ]; then tipo=Group; id=${g#groups/}; else tipo=User; id=${u#users/}; fi
+          fi
+          if [ -n "${CRIADOR_ID:-}" ]; then tipo=User; id=$CRIADOR_ID; fi
           if [ "$tipo" = "Group" ]; then criador="{\"groupId\":\"$id\"}"; else criador="{\"userId\":\"$id\"}"; fi
           echo "::notice::criador: $tipo $id"
           for f in $lista; do
