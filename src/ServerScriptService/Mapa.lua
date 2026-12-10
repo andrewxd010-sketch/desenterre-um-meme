@@ -529,6 +529,53 @@ local function praca(pasta)
 end
 
 ----------------------------------------------------------------------
+-- Visual do Blender: carrega o modelo, acerta escala/giro e esconde as peças simples
+-- (elas continuam invisíveis para dar a colisão e segurar placas, prompts e quintais)
+----------------------------------------------------------------------
+local MANTER_VISIVEL = { Placar = true, PlacaDono = true, PlacaZona = true }
+
+local function visualBlender(pasta)
+	local id = Config.MapaModeloId
+	if not id or id == 0 then return false end
+	local InsertService = game:GetService("InsertService")
+	local ok, pacote = pcall(function() return InsertService:LoadAsset(id) end)
+	if not ok or not pacote then
+		warn("Não carregou o mapa do Blender:", pacote)
+		return false
+	end
+	local s = Config.MapaModeloEscala or 1
+	local giro = CFrame.Angles(0, math.rad(Config.MapaModeloGiro or 0), 0)
+	local visual = Instance.new("Model")
+	visual.Name = "VisualBlender"
+	for _, d in pacote:GetDescendants() do
+		if d:IsA("BasePart") then
+			local cf = d.CFrame
+			local rot = cf - cf.Position
+			d.Size = d.Size * s
+			d.CFrame = giro * (CFrame.new(cf.Position * s) * rot)
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Parent = visual
+		end
+	end
+	pacote:Destroy()
+	visual.Parent = workspace
+
+	for _, d in pasta:GetDescendants() do
+		if d:IsA("BasePart") and not d:FindFirstAncestor("Bitu") and not d:FindFirstAncestor("BituGuia") and not MANTER_VISIVEL[d.Name] then
+			d.Transparency = 1
+			for _, g in d:GetChildren() do
+				if g:IsA("SurfaceGui") then g.Enabled = false end
+				if g:IsA("ParticleEmitter") then g.Enabled = false end
+			end
+		end
+	end
+	return true
+end
+
+----------------------------------------------------------------------
 function Mapa.construir()
 	iluminacao()
 	local pasta = Instance.new("Folder")
@@ -577,6 +624,7 @@ function Mapa.construir()
 			part({ Parent = pasta, Name = "Folha", Size = Vector3.new(8, 0.4, 2), CFrame = CFrame.new(pos + Vector3.new(0, 14, 0)) * CFrame.Angles(0, math.rad(k * 90), math.rad(-20)) * CFrame.new(3.5, 0, 0), Color = Color3.fromRGB(40, 170, 60), CanCollide = false })
 		end
 	end
+	visualBlender(pasta)
 	return pasta
 end
 
