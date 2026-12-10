@@ -88,3 +88,18 @@ jobs:
           done
           if [ "$status" != "200" ]; then echo "::error::Roblox respondeu HTTP $status (place $PLACE_ID): $(head -c 400 resposta.json | tr -d '\n')"; exit 1; fi
           echo "### Publicado ($TIPO): versão $(jq -r .versionNumber resposta.json)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Máximo de jogadores por servidor
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY || secrets.ROBLOX_API_KEY_3 }}
+          MAX: "5"
+        run: |
+          url="https://apis.roblox.com/cloud/v2/universes/${UNIVERSE_ID}/places/${PLACE_ID}"
+          status=$(curl -sS -o resposta.json -w '%{http_code}' -X PATCH "${url}?updateMask=serverSize" \
+            -H "x-api-key: ${ROBLOX_API_KEY}" -H "Content-Type: application/json" \
+            --data "{\"serverSize\": ${MAX}}")
+          if [ "$status" != "200" ]; then
+            echo "::warning::Não deu para mudar o máximo de jogadores (HTTP $status): $(head -c 300 resposta.json | tr -d '\n')"
+          else
+            echo "::notice::Máximo de jogadores por servidor: $(jq -r .serverSize resposta.json)"
+          fi

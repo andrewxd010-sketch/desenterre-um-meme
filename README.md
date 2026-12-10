@@ -10,7 +10,7 @@ Design: [princípios de arte, economia e monetização](https://claude.ai/artifa
 
 | Sistema | Onde |
 |---|---|
-| Mapa gerado por código: base no alto (y=40) com spawn, loja de pás, venda, sorte, máquina de mutação, baú, placar e 8 quintais atrás; sacada de lançar na beira; corredor estreito lá embaixo entre paredões, com 3 zonas de covas e alcance máximo | `src/ServerScriptService/Mapa.lua` |
+| Mapa gerado por código: base no alto (y=40) com spawn, loja de pás, venda, sorte, máquina de mutação, baú, placar nos cantos e 5 quintais numa linha atrás (servidor de 5 jogadores); sacada de lançar na beira; corredor estreito lá embaixo entre paredões, com 3 zonas de covas e alcance máximo | `src/ServerScriptService/Mapa.lua` |
 | Bitu (robô creme com detalhes de argila) como guia no spawn e vendedor na loja | `Mapa.criarBitu` |
 | Arremesso: o jogador vai até a sacada, mira numa cova e aperta ARREMESSAR (ou E / clique); a pá voa em arco e desenterra o meme. Mais longe = mais fundo = mais raro; "Longe demais!" se a pá não alcança | cliente + servidor |
 | Sorteio em 3 camadas: meme (por raridade), modificador (Normal, Remasterizado 1 em 12, HD 4K 1 em 30) e mutação (Dourado, Arco-íris, Bugado) | `Servidor.server.lua > sortear` |
