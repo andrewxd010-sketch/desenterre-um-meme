@@ -137,8 +137,8 @@ Config.TempoCavar = 0.9            -- segundos de animação antes de revelar
 Config.DistanciaCavar = 14         -- (não usado no arremesso)
 
 -- Visual do mapa feito no Blender (subido pelo workflow "Subir modelo"). 0 = só as peças simples.
-Config.MapaModeloId = 81667357736195
-Config.MapaModeloEscala = 0.28   -- o importador da Roblox lê o FBX em metros (1 stud = 0,28 m)
+Config.MapaModeloId = 132573357080460
+Config.MapaModeloEscala = 0.4791   -- metros→studs (0,28) e o importador ainda encolhe o mapa p/ caber em 2048 (x0,584); se o FBX mudar de tamanho, recalcular
 Config.MapaModeloGiro = 180      -- e o modelo chega virado 180° em Y
 
 -- Zona de lançar: faixa amarela na beira da base (piso em y=40)
