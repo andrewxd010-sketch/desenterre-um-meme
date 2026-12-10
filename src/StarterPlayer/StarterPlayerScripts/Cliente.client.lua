@@ -518,7 +518,7 @@ local function cavar(alvoForcado)
 	if cavando or overlay.Visible then return end
 	if not (typeof(alvoForcado) == "Instance" and alvoForcado:IsA("BasePart")) then alvoForcado = nil end
 	if not naSacada() then
-		aviso("Vá até a sacada (siga as setas) para lançar a pá! ⛏️", Color3.fromRGB(255, 220, 0))
+		aviso("Pise na faixa amarela (siga as setas) para lançar a pá! ⛏️", Color3.fromRGB(255, 220, 0))
 		return
 	end
 	local monte = alvoForcado or alvoAtual or alvoMira(true)
@@ -601,7 +601,7 @@ local beam = novo("Beam", {
 local attJogador = nil
 
 local balcao = mapa:WaitForChild("Loja"):WaitForChild("Balcao")
-local pontoRaia = Vector3.new(0, 41, -6)
+local pontoRaia = Vector3.new(0, 41, 0)
 
 local function atualizarGuia()
 	local r = raiz()
@@ -619,7 +619,7 @@ local function atualizarGuia()
 		txt = "Você já pode comprar a " .. proxPa.nome .. "! Corre na Casa de Material 🛠️"
 	elseif not em then
 		alvoPos = pontoRaia
-		txt = "Vá até a sacada na beira e lance a pá nas covas lá embaixo!"
+		txt = "Pise na faixa amarela na beira e lance a pá nas covas lá embaixo!"
 	elseif not estado or #estado.memes == 0 then
 		txt = "Mire num monte VERDE e aperte ARREMESSAR!"
 	elseif estado.cavadas < 4 then

@@ -612,7 +612,7 @@ rfCavar.OnServerInvoke = function(player, monte)
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root then return { ok = false } end
 	if not naSacada(root.Position) then
-		return { ok = false, erro = "Vá até a sacada para lançar a pá!" }
+		return { ok = false, erro = "Pise na faixa amarela para lançar a pá!" }
 	end
 	local agora = os.clock()
 	if agora - (s.ultimaCavada or 0) < Config.TempoCavar * 0.8 then

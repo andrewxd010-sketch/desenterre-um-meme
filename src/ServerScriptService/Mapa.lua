@@ -279,8 +279,8 @@ local function base(pasta)
 		part({ Parent = pasta, Name = "CercaBeira", Size = Vector3.new(x1 - x0, 3, 0.8), CFrame = CFrame.new((x0 + x1) / 2, Y + 1.5, B.zMin + 0.4), Color = Color3.fromRGB(250, 250, 250), Material = Enum.Material.WoodPlanks })
 		part({ Parent = pasta, Name = "Invisivel", Size = Vector3.new(x1 - x0, 30, 1), CFrame = CFrame.new((x0 + x1) / 2, Y + 15, B.zMin + 0.4), Transparency = 1 })
 	end
-	cerca(B.xMin, -12)
-	cerca(12, B.xMax)
+	cerca(B.xMin, -30)
+	cerca(30, B.xMax)
 	-- bordas invisíveis da base
 	part({ Parent = pasta, Name = "Borda", Size = Vector3.new(2, 60, prof), CFrame = CFrame.new(B.xMin - 1, Y + 30, (B.zMin + B.zMax) / 2), Transparency = 1 })
 	part({ Parent = pasta, Name = "Borda", Size = Vector3.new(2, 60, prof), CFrame = CFrame.new(B.xMax + 1, Y + 30, (B.zMin + B.zMax) / 2), Transparency = 1 })
@@ -288,37 +288,22 @@ local function base(pasta)
 end
 
 ----------------------------------------------------------------------
--- Sacada: a área de lançar a pá (x -12..12, z 0..-12, piso y=40)
+-- Zona de lançar: faixa amarela larga na beira da base (x -30..30, z 6..-6, piso y=40)
 ----------------------------------------------------------------------
 local function sacada(pasta)
 	local Y = Mapa.ALTO
 	local m = Instance.new("Model")
 	m.Name = "Sacada"
 	m.Parent = pasta
-	local madeira = Color3.fromRGB(170, 115, 70)
-	part({ Parent = m, Name = "Piso", Size = Vector3.new(24, 1, 12), CFrame = CFrame.new(0, Y - 0.5, -6), Color = madeira, Material = Enum.Material.WoodPlanks })
-	for _, x in { -11, 11 } do
-		part({ Parent = m, Name = "Mao", Size = Vector3.new(1, 2, 12), CFrame = CFrame.new(x, Y - 2, -6) * CFrame.Angles(math.rad(-30), 0, 0), Color = Color3.fromRGB(120, 80, 50) })
-	end
-	local function grade(cf, size)
-		part({ Parent = m, Name = "GuardaCorpo", Size = size, CFrame = cf, Color = Color3.fromRGB(250, 250, 250), Material = Enum.Material.WoodPlanks })
-		part({ Parent = m, Name = "Invisivel", Size = Vector3.new(size.X, 30, size.Z), CFrame = cf * CFrame.new(0, 15, 0), Transparency = 1 })
-	end
-	grade(CFrame.new(0, Y + 1.5, -12), Vector3.new(24, 3, 0.6))
-	grade(CFrame.new(-12, Y + 1.5, -6), Vector3.new(0.6, 3, 12))
-	grade(CFrame.new(12, Y + 1.5, -6), Vector3.new(0.6, 3, 12))
-	-- 3 pontos marcados de lançamento
-	for _, x in { -7, 0, 7 } do
-		part({ Parent = m, Name = "Ponto", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 4, 4), CFrame = CFrame.new(x, Y + 0.1, -6) * CFrame.Angles(0, 0, math.rad(90)), Color = CORES.amarelo, Material = Enum.Material.Neon, CanCollide = false })
-	end
-	-- placa
-	local placa = part({ Parent = m, Name = "PlacaSacada", Size = Vector3.new(16, 3, 0.5), CFrame = CFrame.new(0, Y + 8, 1), Color = CORES.argila })
-	texto(placa, "⛏️ LANCE A PÁ AQUI!", nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
-	texto(placa, "⛏️ LANCE A PÁ AQUI!", nil, Color3.new(1, 1, 1), Enum.NormalId.Back)
-	part({ Parent = m, Size = Vector3.new(0.6, 8, 0.6), CFrame = CFrame.new(-8, Y + 4, 1), Color = Color3.fromRGB(90, 60, 40) })
-	part({ Parent = m, Size = Vector3.new(0.6, 8, 0.6), CFrame = CFrame.new(8, Y + 4, 1), Color = Color3.fromRGB(90, 60, 40) })
-	-- setas amarelas do spawn até a sacada
-	for z = 32, 4, -7 do
+	-- chão que avança sobre o corredor (z 0..-6)
+	part({ Parent = m, Name = "PisoBeira", Size = Vector3.new(60, 2, 6), CFrame = CFrame.new(0, Y - 1, -3), Color = CORES.grama1, Material = Enum.Material.Grass })
+	-- a faixa amarela
+	part({ Parent = m, Name = "FaixaLancar", Size = Vector3.new(60, 0.2, 12), CFrame = CFrame.new(0, Y + 0.1, 0), Color = Color3.fromRGB(255, 190, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+	part({ Parent = m, Name = "FaixaLancar", Size = Vector3.new(60, 0.25, 1), CFrame = CFrame.new(0, Y + 0.12, 5.5), Color = Color3.fromRGB(255, 120, 0), Material = Enum.Material.Neon, CanCollide = false })
+	-- parede invisível na beira para ninguém cair no corredor
+	part({ Parent = m, Name = "Invisivel", Size = Vector3.new(60, 40, 1), CFrame = CFrame.new(0, Y + 20, -6.5), Transparency = 1 })
+	-- setas amarelas do spawn até a faixa
+	for z = 32, 10, -7 do
 		for _, lado in { -1, 1 } do
 			part({ Parent = m, Name = "Seta", Size = Vector3.new(0.6, 0.15, 3), CFrame = CFrame.new(lado * 1, Y + 0.08, z) * CFrame.Angles(0, math.rad(35 * lado), 0), Color = CORES.amarelo, Material = Enum.Material.Neon, CanCollide = false })
 		end
@@ -344,15 +329,16 @@ local function corredor(pasta)
 			part({ Parent = pasta, Name = "PisoCorredor", Size = Vector3.new(tile, 4, tile), CFrame = CFrame.new(x + tile / 2, -2, cz), Color = cor, Material = Enum.Material.Ground })
 		end
 	end
-	-- paredões (x ±30 a ±60, topo y=40), em blocos xadrez
+	-- paredões (x ±30 a ±60, bem altos: topo y=90), em blocos xadrez
 	local bloco = 10
+	local alturaParede = 90
 	for _, lado in { -1, 1 } do
 		for z = C.zFim, C.zIni - bloco, bloco do
-			for y = 0, Y - bloco, bloco do
+			for y = 0, alturaParede - bloco, bloco do
 				local par = ((z - C.zFim) / bloco + y / bloco) % 2 == 0
 				part({ Parent = pasta, Name = "Paredao", Size = Vector3.new(30, bloco, bloco), CFrame = CFrame.new(lado * 45, y + bloco / 2, z + bloco / 2), Color = if par then Color3.fromRGB(140, 95, 55) else Color3.fromRGB(120, 80, 45), Material = Enum.Material.Ground })
 			end
-			part({ Parent = pasta, Name = "GramaTopo", Size = Vector3.new(30, 1, bloco), CFrame = CFrame.new(lado * 45, Y + 0.5, z + bloco / 2), Color = CORES.grama1, Material = Enum.Material.Grass })
+			part({ Parent = pasta, Name = "GramaTopo", Size = Vector3.new(30, 1, bloco), CFrame = CFrame.new(lado * 45, alturaParede + 0.5, z + bloco / 2), Color = CORES.grama1, Material = Enum.Material.Grass })
 		end
 	end
 	-- fundo fechado
@@ -532,7 +518,7 @@ end
 -- Visual do Blender: carrega o modelo, acerta escala/giro e esconde as peças simples
 -- (elas continuam invisíveis para dar a colisão e segurar placas, prompts e quintais)
 ----------------------------------------------------------------------
-local MANTER_VISIVEL = { Placar = true, PlacaDono = true, PlacaZona = true }
+local MANTER_VISIVEL = { Placar = true, PlacaDono = true, PlacaZona = true, FaixaLancar = true, PisoBeira = true }
 
 local function visualBlender(pasta)
 	local id = Config.MapaModeloId
@@ -607,7 +593,7 @@ function Mapa.construir()
 
 	local bitu = Mapa.criarBitu(pasta, CFrame.new(10, Mapa.ALTO + 1, 28) * CFrame.Angles(0, math.rad(200), 0), 1.2)
 	bitu.Name = "BituGuia"
-	balao(pasta, bitu.PrimaryPart, "Oi! Eu sou o Bitu 🤖 Vai na sacada e lança a pá!", 6)
+	balao(pasta, bitu.PrimaryPart, "Oi! Eu sou o Bitu 🤖 Pisa na faixa amarela e lança a pá!", 6)
 
 	quintais(pasta)
 	praca(pasta)

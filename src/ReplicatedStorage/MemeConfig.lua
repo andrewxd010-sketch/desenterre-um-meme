@@ -141,8 +141,8 @@ Config.MapaModeloId = 76033551880955
 Config.MapaModeloEscala = 0.28   -- o importador da Roblox lê o FBX em metros (1 stud = 0,28 m)
 Config.MapaModeloGiro = 180      -- e o modelo chega virado 180° em Y
 
--- Sacada: a área de lançar a pá, na beira da base (piso em y=40)
-Config.Sacada = { xMin = -13, xMax = 13, zMin = -13, zMax = 3, yMin = 38 }
+-- Zona de lançar: faixa amarela na beira da base (piso em y=40)
+Config.Sacada = { xMin = -31, xMax = 31, zMin = -7, zMax = 7, yMin = 38 }
 Config.MontesPorZona = 9
 Config.RespawnMonte = 6            -- segundos
 
