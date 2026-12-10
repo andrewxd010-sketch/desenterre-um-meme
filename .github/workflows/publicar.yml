@@ -23,7 +23,7 @@ env:
   LUNE_VERSION: "0.11.2"
   UNIVERSE_ID: "10780961229"
   # vazio = descobre o lugar inicial do jogo sozinho
-  PLACE_ID: ""
+  PLACE_ID: "119215617574674"
 
 jobs:
   montar:

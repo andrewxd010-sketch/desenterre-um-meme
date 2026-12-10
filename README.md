@@ -43,7 +43,7 @@ O GitHub é a versão oficial do jogo. Todo push na `main` que mexe em `src/`, `
 3. publica pela Open Cloud (`.github/workflows/publicar.yml`).
 
 Precisa do secret `ROBLOX_API_KEY` (chave Open Cloud com `universe-places` escrita para este jogo) e
-dos ID do jogo (`UNIVERSE_ID`, hoje 10780961229) no workflow; o place é descoberto sozinho. Para publicar sem mudar código: aba **Actions > Montar e
+dos ID do jogo (`UNIVERSE_ID` 10780961229, `PLACE_ID` 119215617574674) no workflow. Para publicar sem mudar código: aba **Actions > Montar e
 publicar > Run workflow** (`Saved` só salva uma versão sem colocar no ar).
 
 **Cuidado:** publicar substitui o place inteiro. O mapa é gerado pelo script, então mude o mapa em
