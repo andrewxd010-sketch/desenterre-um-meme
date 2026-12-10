@@ -266,12 +266,13 @@ local function base(pasta)
 	local B, Y = Mapa.BASE, Mapa.ALTO
 	local larg, prof = B.xMax - B.xMin, B.zMax - B.zMin
 	part({ Parent = pasta, Name = "BaseTerra", Size = Vector3.new(larg, Y - 1, prof), CFrame = CFrame.new((B.xMin + B.xMax) / 2, (Y - 1) / 2, (B.zMin + B.zMax) / 2), Color = Color3.fromRGB(130, 85, 50), Material = Enum.Material.Ground })
-	local tile = 20
+	-- xadrez de grama em dois tons bem visíveis (fica 0,05 acima do chão do modelo do Blender)
+	local tile = 10
 	for x = B.xMin, B.xMax - tile, tile do
 		for z = B.zMin, B.zMax - 1, tile do
 			local tz = math.min(tile, B.zMax - z)
 			local par = ((x - B.xMin) / tile + (z - B.zMin) / tile) % 2 == 0
-			part({ Parent = pasta, Name = "Chao", Size = Vector3.new(tile, 1, tz), CFrame = CFrame.new(x + tile / 2, Y - 0.5, z + tz / 2), Color = if par then CORES.grama1 else CORES.grama2, Material = Enum.Material.Grass })
+			part({ Parent = pasta, Name = "Chao", Size = Vector3.new(tile, 1, tz), CFrame = CFrame.new(x + tile / 2, Y - 0.45, z + tz / 2), Color = if par then Color3.fromRGB(118, 222, 58) else Color3.fromRGB(86, 190, 40), Material = Enum.Material.SmoothPlastic })
 		end
 	end
 	-- cerca branca na beira (com abertura para a sacada) + parede invisível alta
@@ -518,7 +519,7 @@ end
 -- Visual do Blender: carrega o modelo, acerta escala/giro e esconde as peças simples
 -- (elas continuam invisíveis para dar a colisão e segurar placas, prompts e quintais)
 ----------------------------------------------------------------------
-local MANTER_VISIVEL = { Placar = true, PlacaDono = true, PlacaZona = true }
+local MANTER_VISIVEL = { Placar = true, PlacaDono = true, PlacaZona = true, Chao = true }
 
 local function visualBlender(pasta)
 	local id = Config.MapaModeloId
