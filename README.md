@@ -1,6 +1,6 @@
 # Desenterre um Meme (Roblox)
 
-Jogo de desenterrar memes brasileiros. Da praça você arremessa a sua pá pela raia, nos montes de terra brilhando; quanto mais longe (e fundo),
+Jogo de desenterrar memes brasileiros. Você fica na base, lá no alto, vai até a sacada e lança a sua pá nas covas do corredor estreito lá embaixo; quanto mais longe (e fundo),
 mais raro o meme. Cada meme vai para o seu **quintal** e rende **$ por segundo**. Com o dinheiro você
 compra pás melhores (preço exponencial) e libera áreas novas.
 
@@ -10,9 +10,9 @@ Design: [princípios de arte, economia e monetização](https://claude.ai/artifa
 
 | Sistema | Onde |
 |---|---|
-| Mapa gerado por código no layout do vale: praça com loja de pás no terraço, venda, máquina de mutação, barraca de sorte, baú e telão; raia central com 3 zonas e alcance máximo; 8 quintais à esquerda; paredão com portas à direita; areia e água no fim | `src/ServerScriptService/Mapa.lua` |
+| Mapa gerado por código: base no alto (y=40) com spawn, loja de pás, venda, sorte, máquina de mutação, baú, placar e 8 quintais atrás; sacada de lançar na beira; corredor estreito lá embaixo entre paredões, com 3 zonas de covas e alcance máximo | `src/ServerScriptService/Mapa.lua` |
 | Bitu (robô creme com detalhes de argila) como guia no spawn e vendedor na loja | `Mapa.criarBitu` |
-| Arremesso: o jogador mira num monte da raia e aperta ARREMESSAR (ou E / clique); a pá voa em arco e desenterra o meme. Mais longe = mais fundo = mais raro; "Longe demais!" se a pá não alcança | cliente + servidor |
+| Arremesso: o jogador vai até a sacada, mira numa cova e aperta ARREMESSAR (ou E / clique); a pá voa em arco e desenterra o meme. Mais longe = mais fundo = mais raro; "Longe demais!" se a pá não alcança | cliente + servidor |
 | Sorteio em 3 camadas: meme (por raridade), modificador (Normal, Remasterizado 1 em 12, HD 4K 1 em 30) e mutação (Dourado, Arco-íris, Bugado) | `Servidor.server.lua > sortear` |
 | Revelação em escada com dado de sorte, "[1 em N]", VIRALIZOU! e LENDA DA INTERNET!, botão de pular | `Cliente.client.lua > revelar` |
 | Quintal com $/s, vender meme, vender comuns, inventário de 60 | servidor + janela "Memes" |

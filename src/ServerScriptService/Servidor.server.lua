@@ -337,12 +337,21 @@ end
 local pastaMontes = workspace:WaitForChild("Montes")
 local montesPorZona = { 0, 0, 0 }
 
+local covaDoMonte = {} -- [monte] = cova
+
 local function criarMonte(zona: number)
 	local tema = Config.Temas[zona]
 	local zr = Mapa.ZONA_Z[zona]
-	local x = math.random(-34, 34)
-	local z = math.random(zr.z1 + 6, zr.z0 - 6)
-	-- quanto mais longe na raia, mais fundo (e mais raro)
+	-- escolhe uma cova livre dessa zona
+	local livres = {}
+	for _, c in Mapa.COVAS do
+		if c.zona == zona and not c.ocupada then table.insert(livres, c) end
+	end
+	if #livres == 0 then return nil end
+	local cova = livres[math.random(1, #livres)]
+	cova.ocupada = true
+	local x, z = cova.pos.X, cova.pos.Z
+	-- quanto mais longe no corredor, mais fundo (e mais raro)
 	local t = (zr.z0 - z) / (zr.z0 - zr.z1)
 	local prof = math.max(1, math.floor(tema.profMin + (tema.profMax - tema.profMin) * math.clamp(t, 0, 1) + 0.5))
 
@@ -384,6 +393,7 @@ local function criarMonte(zona: number)
 	l.Text = "⛏️ " .. prof .. "m"
 	l.Parent = bb
 	montesPorZona[zona] += 1
+	covaDoMonte[monte] = cova
 	return monte
 end
 
@@ -393,11 +403,16 @@ for zona = 1, #Config.Temas do
 	end
 end
 
-local naRaia, arremessarPa
+local naSacada, arremessarPa
 
 local function removerMonte(monte)
 	local zona = monte:GetAttribute("Zona")
+	local cova = covaDoMonte[monte]
+	covaDoMonte[monte] = nil
 	monte:Destroy()
+	if cova then
+		task.delay(1.5, function() cova.ocupada = false end)
+	end
 	montesPorZona[zona] -= 1
 	task.delay(if chuvaAtiva then 1 else Config.RespawnMonte, function()
 		if montesPorZona[zona] < Config.MontesPorZona * (if chuvaAtiva then 2 else 1) then
@@ -521,9 +536,10 @@ local function sortear(player, monte)
 	}
 end
 
-naRaia = function(pos: Vector3): boolean
-	-- vale arremessar de qualquer lugar da praça/raia (não de dentro do quintal)
-	return pos.X >= Config.Raia.xMin and pos.X <= Config.Raia.xMax
+naSacada = function(pos: Vector3): boolean
+	-- só vale arremessar de cima da sacada (a área de lançar)
+	local S = Config.Sacada
+	return pos.Y >= S.yMin and pos.X >= S.xMin and pos.X <= S.xMax and pos.Z >= S.zMin and pos.Z <= S.zMax
 end
 
 -- a pá sai da mão do jogador, gira no ar em arco e cai no monte (todo mundo vê)
@@ -595,8 +611,8 @@ rfCavar.OnServerInvoke = function(player, monte)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root then return { ok = false } end
-	if not naRaia(root.Position) then
-		return { ok = false, erro = "Volte pra raia para arremessar!" }
+	if not naSacada(root.Position) then
+		return { ok = false, erro = "Vá até a sacada para lançar a pá!" }
 	end
 	local agora = os.clock()
 	if agora - (s.ultimaCavada or 0) < Config.TempoCavar * 0.8 then

@@ -460,7 +460,7 @@ local function revelar(res)
 end
 
 ----------------------------------------------------------------------
--- Arremessar a pá ao longo da raia
+-- Lançar a pá da sacada nas covas lá embaixo
 ----------------------------------------------------------------------
 
 local function raiz()
@@ -468,11 +468,12 @@ local function raiz()
 	return c and c:FindFirstChild("HumanoidRootPart")
 end
 
-local function naRaia()
+local function naSacada()
 	local r = raiz()
 	if not r then return false end
 	local p = r.Position
-	return p.X >= Config.Raia.xMin and p.X <= Config.Raia.xMax
+	local S = Config.Sacada
+	return p.Y >= S.yMin and p.X >= S.xMin and p.X <= S.xMax and p.Z >= S.zMin and p.Z <= S.zMax
 end
 
 local function minhaProf()
@@ -516,8 +517,8 @@ local btCavar
 local function cavar(alvoForcado)
 	if cavando or overlay.Visible then return end
 	if not (typeof(alvoForcado) == "Instance" and alvoForcado:IsA("BasePart")) then alvoForcado = nil end
-	if not naRaia() then
-		aviso("Volte pra raia para arremessar a pá! ⛏️", Color3.fromRGB(255, 220, 0))
+	if not naSacada() then
+		aviso("Vá até a sacada (siga as setas) para lançar a pá! ⛏️", Color3.fromRGB(255, 220, 0))
 		return
 	end
 	local monte = alvoForcado or alvoAtual or alvoMira(true)
@@ -551,13 +552,13 @@ UserInputService.InputBegan:Connect(function(input, processado)
 	if processado then return end
 	if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		cavar()
-	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and naRaia() and alvoAtual then
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and naSacada() and alvoAtual then
 		cavar()
 	end
 end)
 
 RunService.RenderStepped:Connect(function()
-	local em = naRaia()
+	local em = naSacada()
 	mira.Visible = em
 	lblMira.Visible = em
 	if not em then
@@ -600,7 +601,7 @@ local beam = novo("Beam", {
 local attJogador = nil
 
 local balcao = mapa:WaitForChild("Loja"):WaitForChild("Balcao")
-local pontoRaia = Vector3.new(0, 1, 30)
+local pontoRaia = Vector3.new(0, 41, -6)
 
 local function atualizarGuia()
 	local r = raiz()
@@ -612,13 +613,13 @@ local function atualizarGuia()
 	local alvoPos, txt = nil, ""
 	local proxPa = estado and Config.Pas[estado.pa + 1]
 	local dinheiro = player:GetAttribute("Dinheiro") or 0
-	local em = naRaia()
+	local em = naSacada()
 	if proxPa and dinheiro >= proxPa.preco and estado and #estado.memes > 0 then
 		alvoPos = balcao.Position
 		txt = "Você já pode comprar a " .. proxPa.nome .. "! Corre na Casa de Material 🛠️"
 	elseif not em then
 		alvoPos = pontoRaia
-		txt = "Volte pra raia e arremesse a pá nos montes brilhando!"
+		txt = "Vá até a sacada na beira e lance a pá nas covas lá embaixo!"
 	elseif not estado or #estado.memes == 0 then
 		txt = "Mire num monte VERDE e aperte ARREMESSAR!"
 	elseif estado.cavadas < 4 then
@@ -715,7 +716,7 @@ task.spawn(function()
 		pcall(atualizarMundo)
 		-- Cavar Automático (gamepass)
 		auto = player:GetAttribute("Passe_CavarAuto") == true
-		if auto and not cavando and not overlay.Visible and naRaia() then
+		if auto and not cavando and not overlay.Visible and naSacada() then
 			local m = alvoMira(true)
 			if m then
 				task.spawn(cavar, m)

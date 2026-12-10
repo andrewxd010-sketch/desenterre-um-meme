@@ -136,9 +136,9 @@ Config.BonusTemaCompleto = 0.10    -- +10% de dinheiro por tema completo na Meme
 Config.TempoCavar = 0.9            -- segundos de animação antes de revelar
 Config.DistanciaCavar = 14         -- (não usado no arremesso)
 
--- Raia: de onde vale arremessar (praça + raia, x de -45 a 47)
-Config.Raia = { xMin = -45, xMax = 47 }
-Config.MontesPorZona = 14
+-- Sacada: a área de lançar a pá, na beira da base (piso em y=40)
+Config.Sacada = { xMin = -13, xMax = 13, zMin = -13, zMax = 3, yMin = 38 }
+Config.MontesPorZona = 9
 Config.RespawnMonte = 6            -- segundos
 
 Config.BauIntervalo = 10 * 60      -- baú grátis do Bitu
