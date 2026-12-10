@@ -157,10 +157,10 @@ end
 
 local function balao(parent, adornee, txt, altura)
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(260, 70)
+	bb.Size = UDim2.new(10, 0, 2.6, 0) -- em studs: diminui com a distância
 	bb.StudsOffset = Vector3.new(0, altura or 4, 0)
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 120
+	bb.MaxDistance = 70
 	bb.Adornee = adornee
 	bb.Parent = parent
 	local f = Instance.new("TextLabel")
