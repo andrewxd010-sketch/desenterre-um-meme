@@ -28,7 +28,7 @@ Mapa.CORES = CORES
 -- Medidas do mapa (1 unidade = 1 stud)
 Mapa.ALTO = 40                                  -- altura do piso da base
 Mapa.BASE = { xMin = -110, xMax = 110, zMin = 0, zMax = 170 }
-Mapa.CORREDOR = { xMin = -30, xMax = 30, zIni = 0, zFim = -320 }
+Mapa.CORREDOR = { xMin = -30, xMax = 30, zIni = 0, zFim = -740 }
 Mapa.ZONA_Z = Config.Zonas                      -- cada zona no corredor: z inicial e final
 Mapa.QUINTAIS = 5
 Mapa.SPAWN = Vector3.new(0, 40, 40)
@@ -351,15 +351,15 @@ local function corredor(pasta)
 		part({ Parent = pasta, Name = "FaixaZona", Size = Vector3.new(C.xMax - C.xMin, 0.2, 2), CFrame = CFrame.new(0, 0.1, zr.z0 - 1), Color = tema.cor, Material = Enum.Material.Neon, CanCollide = false })
 	end
 	-- linha vermelha de alcance máximo
-	part({ Parent = pasta, Name = "AlcanceMaximo", Size = Vector3.new(C.xMax - C.xMin, 0.3, 2), CFrame = CFrame.new(0, 0.15, -300), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false })
-	local pl = part({ Parent = pasta, Size = Vector3.new(30, 5, 0.6), CFrame = CFrame.new(0, 14, -310), Color = Color3.fromRGB(255, 40, 40) })
+	part({ Parent = pasta, Name = "AlcanceMaximo", Size = Vector3.new(C.xMax - C.xMin, 0.3, 2), CFrame = CFrame.new(0, 0.15, Config.Corredor.zFim), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false })
+	local pl = part({ Parent = pasta, Size = Vector3.new(30, 5, 0.6), CFrame = CFrame.new(0, 14, Config.Corredor.zFim - 10), Color = Color3.fromRGB(255, 40, 40) })
 	texto(pl, "ALCANCE MÁXIMO", nil, Color3.new(1, 1, 1), Enum.NormalId.Front)
 	-- covas: 3 colunas (x -17, 0, 17), a cada 18 studs de z=-14 até -300
 	local covas = Instance.new("Folder")
 	covas.Name = "Covas"
 	covas.Parent = pasta
 	table.clear(Mapa.COVAS)
-	for z = -14, -300, -18 do
+	for z = -14, Config.Corredor.zFim, -18 do
 		local zona = nil
 		for zi, zr in Mapa.ZONA_Z do
 			if z <= zr.z0 and z > zr.z1 then zona = zi end

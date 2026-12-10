@@ -380,7 +380,7 @@ local function criarMonte(zona: number)
 	bb.Name = "Info"
 	bb.Size = UDim2.fromOffset(110, 40)
 	bb.StudsOffset = Vector3.new(0, 4, 0)
-	bb.MaxDistance = 450
+	bb.MaxDistance = 800
 	bb.Parent = monte
 	local l = Instance.new("TextLabel")
 	l.Name = "Prof"

@@ -143,7 +143,7 @@ Config.MapaModeloGiro = 180      -- e o modelo chega virado 180° em Y
 
 -- Zona de lançar: faixa amarela na beira da base (piso em y=40)
 Config.Sacada = { xMin = -31, xMax = 31, zMin = -7, zMax = 7, yMin = 38 }
-Config.MontesPorZona = 9
+Config.MontesPorZona = 16
 Config.RespawnMonte = 6            -- segundos
 
 Config.BauIntervalo = 10 * 60      -- baú grátis do Bitu
@@ -205,11 +205,12 @@ function Config.Formatar(n: number): string
 end
 
 -- Corredor e zonas (z cresce para trás; o corredor vai para -z)
-Config.Corredor = { xMin = -30, xMax = 30, zIni = 0, zFim = -300 }
+-- os montes só começam em z=-60 (trecho liso perto da sacada); cada zona tem 220 studs
+Config.Corredor = { xMin = -30, xMax = 30, zIni = 0, zFim = -720 }
 Config.Zonas = {
-	{ z0 = 0, z1 = -100 },
-	{ z0 = -100, z1 = -200 },
-	{ z0 = -200, z1 = -300 },
+	{ z0 = -60, z1 = -280 },
+	{ z0 = -280, z1 = -500 },
+	{ z0 = -500, z1 = -720 },
 }
 Config.RaioAcerto = 6.5          -- distância (studs) do ponto onde a pá cai até o centro do monte
 
@@ -239,8 +240,8 @@ end
 -- Voo da pá (igual no servidor e na câmera do cliente): arco de lança
 function Config.VooPa(inicio: Vector3, fim: Vector3)
 	local dist = (fim - inicio).Magnitude
-	local dur = math.clamp(dist / 95, 1.0, 2.4)
-	local altura = math.clamp(dist * 0.12, 4, 22)
+	local dur = math.clamp(dist / 140, 1.0, 3.6)
+	local altura = math.clamp(dist * 0.1, 4, 40)
 	return dur, altura
 end
 
