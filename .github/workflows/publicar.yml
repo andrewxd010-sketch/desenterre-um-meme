@@ -81,5 +81,5 @@ jobs:
             cat resposta.json; echo
             case "$status" in 409|429|5??) echo "HTTP $status, tentando de novo...";; *) break;; esac
           done
-          if [ "$status" != "200" ]; then echo "::error::Roblox respondeu HTTP $status"; exit 1; fi
+          if [ "$status" != "200" ]; then echo "::error::Roblox respondeu HTTP $status (place $PLACE_ID): $(head -c 400 resposta.json | tr -d '\n')"; exit 1; fi
           echo "### Publicado ($TIPO): versão $(jq -r .versionNumber resposta.json)" >> "$GITHUB_STEP_SUMMARY"
