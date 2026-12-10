@@ -67,7 +67,7 @@ jobs:
         run: |
           if [ -z "$ROBLOX_API_KEY" ]; then echo "::error::Falta o secret ROBLOX_API_KEY"; exit 1; fi
           if [ -z "$PLACE_ID" ]; then
-            PLACE_ID=$(curl -fsS "https://games.roblox.com/v1/games?universeIds=${UNIVERSE_ID}" | jq -r '.data[0].rootPlaceId // empty')
+            PLACE_ID=$(curl -fsS "https://games.roblox.com/v1/games?universeIds=${UNIVERSE_ID}" | jq -r '.data[0].rootPlaceId // empty' | grep -v '^0$' || true)
           fi
           if [ -z "$PLACE_ID" ]; then echo "::error::Não achei o place ID; preencha PLACE_ID no workflow"; exit 1; fi
           echo "Universe ${UNIVERSE_ID} / Place ${PLACE_ID}"
